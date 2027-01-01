@@ -46,7 +46,7 @@ Todo funciona en local y sin servicios de pago. Las versiones son las del equipo
 ```bash
 winget install Ollama.Ollama
 ollama pull gemma4:e4b-it-qat
-dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p src/GestorSolicitudes.Api
+dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p backend/src/GestorSolicitudes.Api
 ```
 
 Sin un modelo configurado, la API funciona igual y todas las solicitudes pasan a revisión humana.

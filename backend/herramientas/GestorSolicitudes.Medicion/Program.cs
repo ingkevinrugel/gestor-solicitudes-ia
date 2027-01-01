@@ -1,5 +1,5 @@
 // Compara un modelo con las respuestas de una persona, usando el clasificador y las reglas reales.
-// Uso, desde la raíz: dotnet run --project herramientas/GestorSolicitudes.Medicion -- <ajuste|medicion> <modelo>
+// Uso, desde la raíz: dotnet run --project backend/herramientas/GestorSolicitudes.Medicion -- <ajuste|medicion> <modelo>
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -21,7 +21,7 @@ if (casos.Any(c => c["categoria"] == "" || c["urgencia"] == "" || c["revision"] 
     return 1;
 }
 
-var catalogo = LeerCatalogo("src/GestorSolicitudes.Api/appsettings.json");
+var catalogo = LeerCatalogo("backend/src/GestorSolicitudes.Api/appsettings.json");
 var opciones = new OpcionesOllama { Modelo = modelo };
 using var http = new HttpClient { BaseAddress = opciones.Url, Timeout = opciones.EsperaMaxima };
 var ia = new ClasificadorOllama(http, opciones);

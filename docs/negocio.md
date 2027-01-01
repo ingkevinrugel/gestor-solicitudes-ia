@@ -24,4 +24,4 @@ Vende suministros a otras empresas: hostelería, limpieza, oficina y material de
 - Los mensajes delicados los decide siempre una persona.
 - Cada lunes hay un informe con cifras calculadas, no estimadas.
 
-Los departamentos, categorías y expresiones delicadas son configuración: están en `CatalogoInicial`, dentro de `src/GestorSolicitudes.Api/appsettings.json`.
+Los departamentos, categorías y expresiones delicadas son configuración: están en `CatalogoInicial`, dentro de `backend/src/GestorSolicitudes.Api/appsettings.json`.

@@ -35,7 +35,7 @@ Comparación de dos modelos locales con 20 solicitudes ficticias que no se usaro
 Para repetirla:
 
 ```bash
-dotnet run --project herramientas/GestorSolicitudes.Medicion -- medicion gemma4:e4b-it-qat
+dotnet run --project backend/herramientas/GestorSolicitudes.Medicion -- medicion gemma4:e4b-it-qat
 ```
 
 ## Detalle

@@ -108,8 +108,8 @@ The core depends only on .NET. It does not know about the database, the AI provi
 Requires an SDK that can build .NET 10 and SQL Server at `localhost\SQLEXPRESS`. In development, the API creates its database on startup.
 
 ```bash
-dotnet user-secrets set "Seguridad:Clave" "choose-a-long-key" -p src/GestorSolicitudes.Api
-dotnet run --project src/GestorSolicitudes.Api
+dotnet user-secrets set "Seguridad:Clave" "choose-a-long-key" -p backend/src/GestorSolicitudes.Api
+dotnet run --project backend/src/GestorSolicitudes.Api
 ```
 
 Open <http://localhost:5100/swagger>, select **Authorize** and enter the key.
@@ -131,8 +131,8 @@ The integration tests need SQL Server; the core tests do not.
 ```bash
 git clone https://github.com/ingkevinrugel/gestor-solicitudes-ia.git
 cd gestor-solicitudes-ia
-dotnet test pruebas/GestorSolicitudes.Pruebas               # core, no database
-dotnet test pruebas/GestorSolicitudes.Pruebas.Integracion   # with SQL Server
+dotnet test backend/pruebas/GestorSolicitudes.Pruebas               # core, no database
+dotnet test backend/pruebas/GestorSolicitudes.Pruebas.Integracion   # with SQL Server
 ```
 
 The integration tests create a temporary database and delete it when they finish. They use `localhost\SQLEXPRESS` unless the `GESTOR_SQL` environment variable contains another connection string.
@@ -142,16 +142,16 @@ The tests cover validation, state changes, human corrections, retries, cancellat
 To create the development database:
 
 ```bash
-dotnet ef database update -p src/GestorSolicitudes.Infraestructura -s src/GestorSolicitudes.Infraestructura
+dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s backend/src/GestorSolicitudes.Infraestructura
 ```
 
 ## Repository
 
 | Folder | Contents |
 |---|---|
-| [`src`](src) | The core, the data access layer and the API |
-| [`pruebas`](pruebas) | Automated tests |
-| [`herramientas`](herramientas) | Program that measures the accuracy of the AI |
+| [`backend/src`](backend/src) | The core, the data access layer and the API |
+| [`backend/pruebas`](backend/pruebas) | Automated tests |
+| [`backend/herramientas`](backend/herramientas) | Program that measures the accuracy of the AI |
 | [`datos`](datos) | 30 fictitious requests to measure the AI |
 | [`docs`](docs) | [Tools and why they were chosen](docs/tools.md). In Spanish: specification, architecture, classification guide, AI results and setting up a new machine |
 

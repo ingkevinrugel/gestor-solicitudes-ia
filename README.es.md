@@ -108,8 +108,8 @@ El núcleo solo depende de .NET. No conoce la base de datos, el proveedor de IA 
 Requiere un SDK capaz de compilar .NET 10 y SQL Server en `localhost\SQLEXPRESS`. En desarrollo, la API crea su base de datos al arrancar.
 
 ```bash
-dotnet user-secrets set "Seguridad:Clave" "elige-una-clave-larga" -p src/GestorSolicitudes.Api
-dotnet run --project src/GestorSolicitudes.Api
+dotnet user-secrets set "Seguridad:Clave" "elige-una-clave-larga" -p backend/src/GestorSolicitudes.Api
+dotnet run --project backend/src/GestorSolicitudes.Api
 ```
 
 Abre <http://localhost:5100/swagger>, pulsa **Authorize** y escribe la clave.
@@ -131,8 +131,8 @@ Las pruebas de integración necesitan SQL Server; las del núcleo, no.
 ```bash
 git clone https://github.com/ingkevinrugel/gestor-solicitudes-ia.git
 cd gestor-solicitudes-ia
-dotnet test pruebas/GestorSolicitudes.Pruebas               # núcleo, sin base de datos
-dotnet test pruebas/GestorSolicitudes.Pruebas.Integracion   # con SQL Server
+dotnet test backend/pruebas/GestorSolicitudes.Pruebas               # núcleo, sin base de datos
+dotnet test backend/pruebas/GestorSolicitudes.Pruebas.Integracion   # con SQL Server
 ```
 
 Las pruebas de integración crean una base temporal y la borran al terminar. Usan `localhost\SQLEXPRESS`, salvo que la variable de entorno `GESTOR_SQL` contenga otra cadena de conexión.
@@ -142,16 +142,16 @@ Las pruebas cubren la validación, los cambios de estado, las correcciones human
 Para crear la base de desarrollo:
 
 ```bash
-dotnet ef database update -p src/GestorSolicitudes.Infraestructura -s src/GestorSolicitudes.Infraestructura
+dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s backend/src/GestorSolicitudes.Infraestructura
 ```
 
 ## Repositorio
 
 | Carpeta | Contenido |
 |---|---|
-| [`src`](src) | El núcleo, la capa de acceso a datos y la API |
-| [`pruebas`](pruebas) | Pruebas automáticas |
-| [`herramientas`](herramientas) | Programa que mide los aciertos de la IA |
+| [`backend/src`](backend/src) | El núcleo, la capa de acceso a datos y la API |
+| [`backend/pruebas`](backend/pruebas) | Pruebas automáticas |
+| [`backend/herramientas`](backend/herramientas) | Programa que mide los aciertos de la IA |
 | [`datos`](datos) | 30 solicitudes ficticias para medir la IA |
 | [`docs`](docs) | [Negocio de ejemplo](docs/negocio.md), [especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md), [guía de clasificación](docs/guia-clasificacion.md), [resultados de la IA](docs/resultados-ia.md), [herramientas y motivos](docs/herramientas.md) y [preparar un equipo nuevo](docs/equipo-nuevo.md) |
 

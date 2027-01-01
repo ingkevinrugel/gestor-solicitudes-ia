@@ -23,6 +23,8 @@ Lista para seguir con el proyecto en otro PC con Windows 11. El porqué de cada 
 - Node.js es para la pantalla; WSL y Docker, para n8n. La API funciona sin ellos.
 - La instancia de SQL Server debe llamarse `SQLEXPRESS`. Con otro nombre, cambia `ConnectionStrings:Gestor` en `appsettings.Development.json`.
 - Reinicia después de instalar WSL y Docker.
+- Para que Docker no acapare memoria, crea `%USERPROFILE%\.wslconfig` con `[wsl2]`, `memory=4GB` y `processors=4`, una línea cada uno.
+- Docker Desktop se abre al iniciar Windows. Se desactiva en *Administrador de tareas → Aplicaciones de arranque*.
 - Vale una versión más nueva de cada herramienta. Las librerías del proyecto ya tienen su versión fijada en el código.
 
 ## 2. Ollama: modelos y ajustes
@@ -48,16 +50,16 @@ cd gestor-solicitudes-ia
 git config user.name "Tu nombre"
 git config user.email "tu correo de GitHub"
 dotnet tool restore
-dotnet user-secrets set "Seguridad:Clave" "una-clave-larga-y-nueva" -p src/GestorSolicitudes.Api
-dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p src/GestorSolicitudes.Api
+dotnet user-secrets set "Seguridad:Clave" "una-clave-larga-y-nueva" -p backend/src/GestorSolicitudes.Api
+dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p backend/src/GestorSolicitudes.Api
 ```
 
 ## 4. Comprobar
 
 ```powershell
-dotnet test pruebas/GestorSolicitudes.Pruebas
-dotnet test pruebas/GestorSolicitudes.Pruebas.Integracion
-dotnet run --project src/GestorSolicitudes.Api
+dotnet test backend/pruebas/GestorSolicitudes.Pruebas
+dotnet test backend/pruebas/GestorSolicitudes.Pruebas.Integracion
+dotnet run --project backend/src/GestorSolicitudes.Api
 ```
 
 La API crea la base de datos al arrancar. Abre <http://localhost:5100/swagger>; `http://localhost:5100/salud` debe responder `Healthy`.

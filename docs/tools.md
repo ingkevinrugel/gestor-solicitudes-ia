@@ -46,7 +46,7 @@ Everything runs locally, with no paid services. Versions are those of the develo
 ```bash
 winget install Ollama.Ollama
 ollama pull gemma4:e4b-it-qat
-dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p src/GestorSolicitudes.Api
+dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p backend/src/GestorSolicitudes.Api
 ```
 
 With no model configured, the API still works and every request goes to human review.

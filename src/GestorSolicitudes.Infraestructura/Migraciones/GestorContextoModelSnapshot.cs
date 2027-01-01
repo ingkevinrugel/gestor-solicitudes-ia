@@ -62,6 +62,24 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
                     b.ToTable("ExpresionesRevision", (string)null);
                 });
 
+            modelBuilder.Entity("GestorSolicitudes.Infraestructura.GuiaGuardada", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("GuiaClasificacion", (string)null);
+                });
+
             modelBuilder.Entity("GestorSolicitudes.Infraestructura.UrgenciaGuardada", b =>
                 {
                     b.Property<string>("Codigo")

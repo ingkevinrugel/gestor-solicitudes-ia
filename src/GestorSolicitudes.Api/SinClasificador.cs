@@ -6,7 +6,7 @@ namespace GestorSolicitudes.Api;
 internal sealed class SinClasificador : IClasificador
 {
     public string Modelo => "sin-configurar";
-    public string VersionInstrucciones => "0";
+    public string VersionInstrucciones(Catalogo catalogo) => "0";
 
     public Task<Propuesta> ClasificarAsync(string mensaje, Catalogo catalogo, CancellationToken cancelacion) =>
         throw new ClasificadorNoDisponibleException("No hay ningún modelo configurado.");

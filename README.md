@@ -32,7 +32,7 @@ The first use case is customer service at **Distribuidora Demo**, a [fictional c
 | Automated tests | xUnit | ✅ Done |
 | Storage, with duplicate and edit-conflict protection | SQL Server, Entity Framework Core 10 | ✅ Done |
 | API: requests, settings and weekly report, protected by a key | ASP.NET Core | ✅ Done |
-| Local AI model. Until then, every request goes to human review | Ollama | Planned |
+| Connection to a local AI model. With no model configured, every request goes to human review | Ollama | 🔶 Done, still to be measured with real models |
 | Intake, notifications and weekly report | n8n | Planned |
 | Review screen | React | Planned, after version 1 |
 
@@ -73,7 +73,7 @@ The core depends only on .NET. It does not know about the database, the AI provi
 
 | To change | What you touch |
 |---|---|
-| Categories, people in charge or sensitive expressions | Configuration |
+| Categories, people in charge, sensitive expressions or the guide for the AI | Configuration |
 | The AI model | One class implementing `IClasificador` |
 | The database | The infrastructure layer |
 | An intake or notification channel | The n8n flow |
@@ -107,7 +107,7 @@ Open <http://localhost:5100/swagger>, select **Authorize** and enter the key.
 | `POST /api/solicitudes/{id}/clasificar` | Ask the AI to classify it |
 | `PUT /api/solicitudes/{id}/clasificacion` | Correct the classification, keeping the previous value |
 | `POST /api/solicitudes/{id}/asignar` and `/cerrar` | Assign and close |
-| `GET` and `PUT /api/catalogo` | View and change categories, urgencies and sensitive expressions |
+| `GET` and `PUT /api/catalogo` | View and change categories, urgencies, sensitive expressions and the guide for the AI |
 | `GET /api/informes/semanal` | Weekly report |
 
 ## Run the tests

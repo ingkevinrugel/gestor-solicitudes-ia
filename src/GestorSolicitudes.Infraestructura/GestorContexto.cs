@@ -29,6 +29,11 @@ public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : 
             tabla.ToTable("ExpresionesRevision").HasKey(e => e.Id);
             tabla.Property(e => e.Texto).HasMaxLength(Catalogo.LongitudMaximaExpresion);
         });
+        modelo.Entity<GuiaGuardada>(tabla =>
+        {
+            tabla.ToTable("GuiaClasificacion").HasKey(g => g.Id);
+            tabla.Property(g => g.Texto).HasMaxLength(Catalogo.LongitudMaximaGuia);
+        });
     }
 
     private static void Configurar(EntityTypeBuilder<Solicitud> tabla)

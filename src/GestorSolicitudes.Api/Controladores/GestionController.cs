@@ -12,7 +12,7 @@ public sealed class GestionController(RepositorioCatalogo catalogos, Consultas c
     public async Task<DatosCatalogo> VerCatalogo(CancellationToken cancelacion) =>
         DatosCatalogo.Desde(await catalogos.CargarAsync(cancelacion));
 
-    /// <summary>Sustituye las categorías, urgencias y expresiones de revisión.</summary>
+    /// <summary>Sustituye el catálogo entero. Lo que no se envíe queda vacío, incluida la guía para la IA.</summary>
     [HttpPut("catalogo")]
     public async Task<DatosCatalogo> CambiarCatalogo(DatosCatalogo datos, CancellationToken cancelacion)
     {

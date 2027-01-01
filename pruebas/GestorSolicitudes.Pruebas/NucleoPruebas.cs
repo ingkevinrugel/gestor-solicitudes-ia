@@ -17,5 +17,6 @@ public class NucleoPruebas
         Assert.Throws<DatoNoValidoException>(() => new Catalogo([new(new string('a', 101), "x")], ["alta"]));
         Assert.Throws<DatoNoValidoException>(() => new Catalogo([new("a", new string('x', 201))], ["alta"]));
         Assert.Throws<DatoNoValidoException>(() => new Catalogo([new("a", "x")], ["alta"], [" "]));
+        Assert.Throws<DatoNoValidoException>(() => new Catalogo([new("a", "x")], ["alta"], guia: new string('x', 4_001)));
     }
 }

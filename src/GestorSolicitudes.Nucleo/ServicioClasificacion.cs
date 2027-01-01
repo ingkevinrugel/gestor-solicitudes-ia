@@ -46,7 +46,7 @@ public sealed class ServicioClasificacion(IClasificador clasificador, TimeProvid
             }
 
             void Registrar(ResultadoIntento resultado) => solicitud.RegistrarIntento(new IntentoClasificacion(
-                clasificador.Modelo, clasificador.VersionInstrucciones, inicio, reloj.GetElapsedTime(marca), resultado));
+                clasificador.Modelo, clasificador.VersionInstrucciones(catalogo), inicio, reloj.GetElapsedTime(marca), resultado));
         }
     }
 }

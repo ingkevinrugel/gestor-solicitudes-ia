@@ -13,6 +13,7 @@ public sealed class Catalogo
     public const int LongitudMaximaCodigo = 100;
     public const int LongitudMaximaResponsable = 200;
     public const int LongitudMaximaExpresion = 200;
+    public const int LongitudMaximaGuia = 4_000;
 
     private readonly Dictionary<string, Categoria> _categorias;
     private readonly Dictionary<string, string> _urgencias;
@@ -20,16 +21,20 @@ public sealed class Catalogo
     public Catalogo(
         IEnumerable<Categoria> categorias,
         IEnumerable<string> urgencias,
-        IEnumerable<string>? expresionesDeRevision = null)
+        IEnumerable<string>? expresionesDeRevision = null,
+        string? guia = null)
     {
         _categorias = Indexar(categorias, c => c.Codigo, "categoría");
         _urgencias = Indexar(urgencias, u => u, "urgencia");
         ExpresionesDeRevision = [.. expresionesDeRevision ?? []];
+        Guia = guia?.Trim() ?? "";
 
         if (_categorias.Values.Any(c => string.IsNullOrWhiteSpace(c.Responsable) || c.Responsable.Length > LongitudMaximaResponsable))
             throw new DatoNoValidoException($"Cada categoría necesita un responsable de hasta {LongitudMaximaResponsable} caracteres.");
         if (ExpresionesDeRevision.Any(e => string.IsNullOrWhiteSpace(e) || e.Length > LongitudMaximaExpresion))
             throw new DatoNoValidoException("Las expresiones de revisión no pueden estar vacías ni superar los 200 caracteres.");
+        if (Guia.Length > LongitudMaximaGuia)
+            throw new DatoNoValidoException($"La guía de clasificación supera los {LongitudMaximaGuia} caracteres.");
     }
 
     public IReadOnlyCollection<Categoria> Categorias => _categorias.Values;
@@ -37,6 +42,9 @@ public sealed class Catalogo
 
     /// <summary>Si aparecen en el mensaje, decide una persona.</summary>
     public IReadOnlyList<string> ExpresionesDeRevision { get; }
+
+    /// <summary>Explica a la IA cuándo usar cada categoría y urgencia. Puede estar vacía.</summary>
+    public string Guia { get; }
 
     public Categoria? BuscarCategoria(string? codigo) =>
         codigo is not null && _categorias.TryGetValue(codigo.Trim(), out var categoria) ? categoria : null;

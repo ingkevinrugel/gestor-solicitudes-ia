@@ -7,12 +7,13 @@ public sealed record NuevaSolicitud(string? Canal, string? IdExterno, string? Co
 public sealed record Correccion(string? Categoria, string? Urgencia, string? Persona);
 
 public sealed record DatosCatalogo(
-    IReadOnlyList<Categoria>? Categorias, IReadOnlyList<string>? Urgencias, IReadOnlyList<string>? ExpresionesDeRevision)
+    IReadOnlyList<Categoria>? Categorias, IReadOnlyList<string>? Urgencias, IReadOnlyList<string>? ExpresionesDeRevision,
+    string? Guia = null)
 {
     public static DatosCatalogo Desde(Catalogo catalogo) =>
-        new([.. catalogo.Categorias], [.. catalogo.Urgencias], catalogo.ExpresionesDeRevision);
+        new([.. catalogo.Categorias], [.. catalogo.Urgencias], catalogo.ExpresionesDeRevision, catalogo.Guia);
 
-    public Catalogo ACatalogo() => new(Categorias ?? [], Urgencias ?? [], ExpresionesDeRevision);
+    public Catalogo ACatalogo() => new(Categorias ?? [], Urgencias ?? [], ExpresionesDeRevision, Guia);
 }
 
 public sealed record DetalleSolicitud(

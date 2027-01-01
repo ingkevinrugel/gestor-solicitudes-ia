@@ -32,7 +32,7 @@ El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una 
 | Pruebas automáticas | xUnit | ✅ Hecho |
 | Almacenamiento, protegido contra duplicados y ediciones simultáneas | SQL Server, Entity Framework Core 10 | ✅ Hecho |
 | API: solicitudes, configuración e informe semanal, protegida con una clave | ASP.NET Core | ✅ Hecho |
-| Modelo de IA local. Hasta entonces, todo pasa a revisión humana | Ollama | Previsto |
+| Conexión con un modelo de IA local. Sin modelo configurado, todo pasa a revisión humana | Ollama | 🔶 Hecha, falta medirla con modelos reales |
 | Entrada, avisos e informe semanal | n8n | Previsto |
 | Pantalla de revisión | React | Previsto, después de la versión 1 |
 
@@ -73,7 +73,7 @@ El núcleo solo depende de .NET. No conoce la base de datos, el proveedor de IA 
 
 | Para cambiar | Qué se toca |
 |---|---|
-| Categorías, responsables o expresiones sensibles | La configuración |
+| Categorías, responsables, expresiones sensibles o la guía para la IA | La configuración |
 | El modelo de IA | Una clase que implementa `IClasificador` |
 | La base de datos | La capa de infraestructura |
 | Un canal de entrada o de aviso | El flujo de n8n |
@@ -107,7 +107,7 @@ Abre <http://localhost:5100/swagger>, pulsa **Authorize** y escribe la clave.
 | `POST /api/solicitudes/{id}/clasificar` | Pedir la clasificación a la IA |
 | `PUT /api/solicitudes/{id}/clasificacion` | Corregir la clasificación, conservando el valor anterior |
 | `POST /api/solicitudes/{id}/asignar` y `/cerrar` | Asignar y cerrar |
-| `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias y expresiones delicadas |
+| `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias, expresiones delicadas y la guía para la IA |
 | `GET /api/informes/semanal` | Informe semanal |
 
 ## Ejecutar las pruebas

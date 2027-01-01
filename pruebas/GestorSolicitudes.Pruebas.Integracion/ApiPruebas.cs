@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using GestorSolicitudes.Nucleo;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -16,13 +17,15 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
 
     private readonly WebApplicationFactory<Program> _api = Crear(bd);
 
-    private static WebApplicationFactory<Program> Crear(BaseDePruebas bd, IClasificador? ia = null) =>
+    private static WebApplicationFactory<Program> Crear(BaseDePruebas bd, IClasificador? ia = null, string? ollama = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
         {
             web.UseEnvironment("Pruebas");
             web.UseSetting("ConnectionStrings:Gestor", bd.Conexion);
             web.UseSetting("Seguridad:Clave", Clave);
             web.UseSetting("Clasificacion:EsperaInicial", "00:00:00");
+            web.UseSetting("Ollama:Modelo", ollama is null ? "" : "prueba");
+            web.UseSetting("Ollama:Url", ollama ?? "http://localhost:1/");
             if (ia is not null)
                 web.ConfigureTestServices(servicios => servicios.AddSingleton(ia));
         });
@@ -100,7 +103,7 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
     private sealed class IaFija(Propuesta propuesta) : IClasificador
     {
         public string Modelo => "fija";
-        public string VersionInstrucciones => "1";
+        public string VersionInstrucciones(Catalogo catalogo) => "1";
         public Task<Propuesta> ClasificarAsync(string mensaje, Catalogo catalogo, CancellationToken cancelacion) => Task.FromResult(propuesta);
     }
 
@@ -115,6 +118,24 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
 
         Assert.Equal("Clasificada", await Estado("No encuentro la factura de octubre"));
         Assert.Equal("EnRevision", await Estado("Lo pasaré a mi abogado"));
+    }
+
+    [Fact]
+    public async Task Con_un_modelo_configurado_la_API_lo_usa_y_lo_registra()
+    {
+        var constructor = WebApplication.CreateBuilder();
+        constructor.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var ollama = constructor.Build();
+        ollama.MapPost("/api/chat", () => new { message = new { content = """{"categoria":"retraso","urgencia":"media","ambigua":false}""" } });
+        await ollama.StartAsync();
+
+        await using var api = Crear(bd, ollama: ollama.Urls.Single() + "/");
+        var cliente = Cliente(api);
+        var solicitud = await Leer(await cliente.PostAsync($"/api/solicitudes/{await Guardar(cliente)}/clasificar", null));
+        Assert.Equal("Clasificada", solicitud.GetProperty("estado").GetString());
+        Assert.Equal("retraso", solicitud.GetProperty("categoria").GetString());
+        Assert.Equal("prueba", solicitud.GetProperty("intentos")[0].GetProperty("modelo").GetString());
+        Assert.Equal(12, solicitud.GetProperty("intentos")[0].GetProperty("versionInstrucciones").GetString()!.Length);
     }
 
     [Fact]
@@ -148,14 +169,15 @@ public class CatalogoPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>
     {
         await using var contexto = bd.Abrir();
         var repositorio = new Infraestructura.RepositorioCatalogo(contexto);
-        await repositorio.ReemplazarAsync(new([new("b", "x"), new("a", "y", true)], ["alta", "baja"], ["virus"]));
-        await repositorio.ReemplazarAsync(new([new("accesos", "sistemas")], ["critica"]));
+        await repositorio.ReemplazarAsync(new([new("b", "x"), new("a", "y", true)], ["alta", "baja"], ["virus"], "guía antigua"));
+        await repositorio.ReemplazarAsync(new([new("accesos", "sistemas")], ["critica"], guia: "accesos: contraseñas"));
 
         await using var otro = bd.Abrir();
         var leido = await new Infraestructura.RepositorioCatalogo(otro).CargarAsync();
         Assert.Equal(new Categoria("accesos", "sistemas"), Assert.Single(leido.Categorias));
         Assert.Equal(["critica"], leido.Urgencias);
         Assert.Empty(leido.ExpresionesDeRevision);
+        Assert.Equal("accesos: contraseñas", leido.Guia);
         Assert.Throws<DatoNoValidoException>(() => new Api.DatosCatalogo(null, null, null).ACatalogo());
     }
 }

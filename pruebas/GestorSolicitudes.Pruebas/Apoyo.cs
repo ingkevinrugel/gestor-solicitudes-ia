@@ -20,7 +20,7 @@ internal sealed class ClasificadorFalso(params Propuesta?[] respuestas) : IClasi
 {
     public int Llamadas { get; private set; }
     public string Modelo => "falso";
-    public string VersionInstrucciones => "1";
+    public string VersionInstrucciones(Catalogo catalogo) => "1";
 
     public Task<Propuesta> ClasificarAsync(string mensaje, Catalogo catalogo, CancellationToken cancelacion)
     {

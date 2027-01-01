@@ -23,7 +23,15 @@ builder.Services.AddScoped<RepositorioCatalogo>();
 builder.Services.AddScoped<Consultas>();
 builder.Services.AddScoped<ServicioRecepcion>();
 builder.Services.AddScoped<ServicioClasificacion>();
-builder.Services.AddSingleton<IClasificador, SinClasificador>();
+var ollama = configuracion.GetSection("Ollama").Get<OpcionesOllama>() ?? new();
+if (ollama.Modelo.Length == 0)
+    builder.Services.AddSingleton<IClasificador, SinClasificador>();
+else
+    builder.Services.AddSingleton(ollama).AddHttpClient<IClasificador, ClasificadorOllama>(http =>
+    {
+        http.BaseAddress = ollama.Url;
+        http.Timeout = ollama.EsperaMaxima;
+    });
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(TimeZoneInfo.FindSystemTimeZoneById(Obligatorio("ZonaHoraria")));
 builder.Services.AddSingleton(configuracion.GetSection("Clasificacion").Get<OpcionesClasificacion>() ?? new());

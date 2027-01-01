@@ -27,7 +27,9 @@ public sealed record IntentoClasificacion(
 public interface IClasificador
 {
     string Modelo { get; }
-    string VersionInstrucciones { get; }
+
+    /// <summary>Identifica las instrucciones exactas que recibe el modelo con ese catálogo.</summary>
+    string VersionInstrucciones(Catalogo catalogo);
 
     /// <exception cref="ClasificadorNoDisponibleException">El modelo no responde.</exception>
     Task<Propuesta> ClasificarAsync(string mensaje, Catalogo catalogo, CancellationToken cancelacion);

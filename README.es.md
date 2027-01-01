@@ -118,13 +118,12 @@ Requiere un SDK capaz de compilar .NET 10 y SQL Server en `localhost\SQLEXPRESS`
 
 ```bash
 dotnet user-secrets set "Seguridad:Clave" "elige-una-clave-larga" -p backend/src/GestorSolicitudes.Api
-dotnet user-secrets set "UsuarioInicial:Cuenta" "ana" -p backend/src/GestorSolicitudes.Api
-dotnet user-secrets set "UsuarioInicial:Nombre" "Ana Pérez" -p backend/src/GestorSolicitudes.Api
-dotnet user-secrets set "UsuarioInicial:Clave" "al-menos-12-caracteres" -p backend/src/GestorSolicitudes.Api
 dotnet run --project backend/src/GestorSolicitudes.Api
 ```
 
-El usuario se crea al arrancar, solo si no hay ninguno. En otra terminal, con Node.js:
+En desarrollo se entra con el usuario `admin` y la contraseña `admin`. Fuera de desarrollo hay que definir `UsuarioInicial:Cuenta`, `UsuarioInicial:Nombre` y `UsuarioInicial:Clave`, de 12 caracteres o más. El usuario se crea al arrancar, solo si no hay ninguno.
+
+En otra terminal, con Node.js:
 
 ```bash
 cd frontend

@@ -100,6 +100,13 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
     }
 
     [Fact]
+    public async Task Fuera_de_desarrollo_no_arranca_con_una_contraseña_corta()
+    {
+        await using var api = Crear(bd).WithWebHostBuilder(web => web.UseSetting("UsuarioInicial:Clave", "admin"));
+        Assert.Contains("al menos 12", Assert.Throws<InvalidOperationException>(() => api.CreateClient()).Message);
+    }
+
+    [Fact]
     public async Task Los_totales_incluyen_todos_los_estados()
     {
         var cliente = Cliente(_api);

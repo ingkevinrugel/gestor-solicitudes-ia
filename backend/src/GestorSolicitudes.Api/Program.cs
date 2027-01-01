@@ -76,7 +76,7 @@ await using (var ambito = app.Services.CreateAsyncScope())
     }
 
     await ambito.ServiceProvider.GetRequiredService<Sesiones>()
-        .CrearInicialAsync(configuracion.GetSection("UsuarioInicial").Get<UsuarioInicial>());
+        .CrearInicialAsync(configuracion.GetSection("UsuarioInicial").Get<UsuarioInicial>(), claveSencilla: app.Environment.IsDevelopment());
 }
 
 await app.RunAsync();

@@ -31,12 +31,15 @@ public sealed class Sesiones(RepositorioUsuarios usuarios, IPasswordHasher<Usuar
             : new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, usuario.Nombre)], Esquema));
     }
 
-    public async Task CrearInicialAsync(UsuarioInicial? inicial, CancellationToken cancelacion = default)
+    /// <param name="claveSencilla">Solo para desarrollo: admite una contraseña corta, como «admin».</param>
+    public async Task CrearInicialAsync(UsuarioInicial? inicial, bool claveSencilla, CancellationToken cancelacion = default)
     {
-        if (string.IsNullOrWhiteSpace(inicial?.Cuenta) || await usuarios.HayAlgunoAsync(cancelacion)) return;
-        if (string.IsNullOrWhiteSpace(inicial.Nombre) || (inicial.Clave?.Length ?? 0) < LongitudMinimaClave)
+        if (string.IsNullOrWhiteSpace(inicial?.Cuenta)) return;
+        var minimo = claveSencilla ? 1 : LongitudMinimaClave;
+        if (string.IsNullOrWhiteSpace(inicial.Nombre) || (inicial.Clave?.Length ?? 0) < minimo)
             throw new InvalidOperationException(
-                $"«UsuarioInicial» necesita un nombre y una contraseña de al menos {LongitudMinimaClave} caracteres.");
+                $"«UsuarioInicial» necesita un nombre y una contraseña de al menos {minimo} caracteres.");
+        if (await usuarios.HayAlgunoAsync(cancelacion)) return;
 
         var usuario = new Usuario { Cuenta = RepositorioUsuarios.Normalizar(inicial.Cuenta), Nombre = inicial.Nombre.Trim() };
         usuario.HashClave = resumidor.HashPassword(usuario, inicial.Clave!);

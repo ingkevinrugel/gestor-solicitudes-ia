@@ -52,9 +52,6 @@ git config user.email "tu correo de GitHub"
 dotnet tool restore
 dotnet user-secrets set "Seguridad:Clave" "una-clave-larga-y-nueva" -p backend/src/GestorSolicitudes.Api
 dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p backend/src/GestorSolicitudes.Api
-dotnet user-secrets set "UsuarioInicial:Cuenta" "tu-usuario" -p backend/src/GestorSolicitudes.Api
-dotnet user-secrets set "UsuarioInicial:Nombre" "Tu nombre" -p backend/src/GestorSolicitudes.Api
-dotnet user-secrets set "UsuarioInicial:Clave" "al-menos-12-caracteres" -p backend/src/GestorSolicitudes.Api
 npm --prefix frontend install
 ```
 
@@ -68,7 +65,7 @@ dotnet run --project backend/src/GestorSolicitudes.Api
 npm --prefix frontend run dev          # en otra terminal
 ```
 
-La aplicación queda en <http://localhost:5180>. La API crea la base de datos al arrancar. Abre <http://localhost:5100/swagger>; `http://localhost:5100/salud` debe responder `Healthy`.
+La aplicación queda en <http://localhost:5180>, con usuario `admin` y contraseña `admin`. La API crea la base de datos al arrancar. Abre <http://localhost:5100/swagger>; `http://localhost:5100/salud` debe responder `Healthy`.
 
 ## Lo que no está en GitHub
 

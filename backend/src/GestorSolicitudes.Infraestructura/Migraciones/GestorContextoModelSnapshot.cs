@@ -130,6 +130,9 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("AvisoPendiente")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Canal")
                         .IsRequired()
                         .HasMaxLength(320)
@@ -214,6 +217,9 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
                     b.HasIndex("Estado", "Secuencia");
 
                     b.HasIndex("Huella", "RecibidaEn");
+
+                    b.HasIndex(new[] { "Secuencia" }, "IX_Solicitudes_AvisoPendiente")
+                        .HasFilter("[AvisoPendiente] = 1");
 
                     b.ToTable("Solicitudes", (string)null);
                 });

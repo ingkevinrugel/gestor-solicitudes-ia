@@ -1,0 +1,285 @@
+{
+  "id": "gestorClasificacion",
+  "name": "2. Clasificación con IA",
+  "nodes": [
+    {
+      "id": "nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        20
+      ],
+      "parameters": {
+        "content": "## Clasificación\nCada minuto, hasta cinco solicitudes nuevas, de una en una.\n\nLa API decide: asignar o pasar a revisión. Si este flujo se para, las solicitudes esperan guardadas.",
+        "width": 460,
+        "height": 200
+      }
+    },
+    {
+      "id": "cada-minuto",
+      "name": "Cada minuto",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 * * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ajustes",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        260
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "api",
+              "name": "api",
+              "value": "http://host.docker.internal:5100",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "pedir-nuevas",
+      "name": "Pedir nuevas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        260
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.api }}/api/solicitudes?estado=Recibida&limite=5",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gestorApi",
+          "name": "API del gestor"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "separar",
+      "name": "Separar",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        660,
+        260
+      ],
+      "parameters": {
+        "fieldToSplitOut": "solicitudes",
+        "options": {}
+      }
+    },
+    {
+      "id": "de-una-en-una",
+      "name": "De una en una",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        880,
+        260
+      ],
+      "parameters": {
+        "options": {}
+      }
+    },
+    {
+      "id": "clasificar-y-asignar",
+      "name": "Clasificar y asignar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes').first().json.api }}/api/solicitudes/{{ $json.id }}/procesar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gestorApi",
+          "name": "API del gestor"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "-alguna-fallo-",
+      "name": "¿Alguna falló?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "con-error",
+              "leftValue": "={{ $json.error !== undefined }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "avisar-del-fallo",
+      "name": "Avisar del fallo",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        140
+      ],
+      "parameters": {
+        "errorMessage": "=No se pudieron procesar {{ $input.all().length }} solicitudes. Se volverá a intentar en un minuto."
+      }
+    }
+  ],
+  "connections": {
+    "Cada minuto": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Pedir nuevas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir nuevas": {
+      "main": [
+        [
+          {
+            "node": "Separar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar": {
+      "main": [
+        [
+          {
+            "node": "De una en una",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "De una en una": {
+      "main": [
+        [
+          {
+            "node": "¿Alguna falló?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Clasificar y asignar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar y asignar": {
+      "main": [
+        [
+          {
+            "node": "De una en una",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Alguna falló?": {
+      "main": [
+        [
+          {
+            "node": "Avisar del fallo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "errorWorkflow": "gestorErrores"
+  }
+}

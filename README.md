@@ -32,6 +32,10 @@ Reviewing means completing a sentence. The AI fills it in, the person corrects i
 
 ![Login screen](docs/imagenes/entrada.png)
 
+![n8n flow that sends notifications and marks the ones that went out](docs/imagenes/automatizacion.png)
+
+n8n sends the notifications. A request is marked as notified only once its email has gone out.
+
 ## Status
 
 | Part | Technology | Status |
@@ -41,7 +45,8 @@ Reviewing means completing a sentence. The AI fills it in, the person corrects i
 | Storage, with duplicate and edit-conflict protection | SQL Server, Entity Framework Core 10 | ✅ Done |
 | API: requests, settings and weekly report, protected by a key | ASP.NET Core | ✅ Done |
 | Connection to a local AI model. With no model configured, every request goes to human review | Ollama | ✅ Done. [Results, in Spanish](docs/resultados-ia.md) |
-| Intake, notifications and weekly report | n8n | Planned |
+| Request form, email notifications and weekly report | n8n on Docker | ✅ Done. [How it works, in Spanish](docs/automatizacion.md) |
+| Intake by email | n8n | Planned |
 | Inbox and review screens, with login | React, TypeScript | ✅ Done |
 | Summary and settings screens | React, TypeScript | Planned |
 
@@ -108,6 +113,7 @@ The core depends only on .NET. It does not know about the database, the AI provi
 | Store first, classify later | An AI failure never loses a request |
 | Rules in C#, not in n8n | They can be tested and versioned |
 | Rows physically ordered by an increasing number, not by a Guid | Avoids fragmentation as the table grows |
+| The API tracks which notifications are pending; n8n only sends them | If n8n or the email server is down, they wait in the database |
 | A local model | No cost, and the data stays on the machine |
 | A single layered API | Simple to deploy, and possible to split later |
 | Growth documented, not built in advance | Each change is made when there is a real need |
@@ -135,6 +141,8 @@ The application runs at <http://localhost:5180>. To try the API directly:
 
 Open <http://localhost:5100/swagger>, select **Authorize** and enter the key.
 
+For the form, notifications and report, open Docker Desktop and run `automatizacion\preparar.ps1`. It installs the flows and prints the addresses. Emails go to a local test mailbox; none are really sent.
+
 People sign in with a user and password; programs such as n8n use the key.
 
 | Operation | Purpose |
@@ -142,9 +150,11 @@ People sign in with a user and password; programs such as n8n use the key.
 | `POST /api/solicitudes` | Store a request. Sending it again returns the existing one |
 | `GET /api/solicitudes` | List requests by state, page by page |
 | `POST /api/solicitudes/{id}/clasificar` | Ask the AI to classify it |
+| `POST /api/solicitudes/{id}/procesar` | Classify and assign in one step. Repeating it changes nothing |
 | `PUT /api/solicitudes/{id}/clasificacion` | Correct the classification, keeping the previous value |
 | `POST /api/solicitudes/{id}/asignar` and `/cerrar` | Assign and close |
 | `GET` and `PUT /api/catalogo` | View and change categories, urgencies, sensitive expressions and the guide for the AI |
+| `GET /api/avisos` and `POST /api/avisos/{id}/enviado` | Notifications still to be sent, and marking them once they are |
 | `GET /api/informes/semanal` | Weekly report |
 
 ## Run the tests
@@ -177,6 +187,7 @@ dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s ba
 | [`backend/pruebas`](backend/pruebas) | Automated tests |
 | [`backend/herramientas`](backend/herramientas) | Program that measures the accuracy of the AI |
 | [`frontend`](frontend) | The screens |
+| [`automatizacion`](automatizacion) | The n8n flows and their Docker setup |
 | [`datos`](datos) | 30 fictitious requests to measure the AI |
 | [`docs`](docs) | [Tools and why they were chosen](docs/tools.md). In Spanish: specification, architecture, classification guide, AI results and setting up a new machine |
 

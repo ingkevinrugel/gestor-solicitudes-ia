@@ -156,11 +156,17 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
         Assert.Equal("Marta", final.GetProperty("cambios")[0].GetProperty("persona").GetString());
     }
 
-    private sealed class IaFija(Propuesta propuesta) : IClasificador
+    private sealed class IaFija(Propuesta propuesta, int milisegundos = 0) : IClasificador
     {
+        public int Llamadas;
         public string Modelo => "fija";
         public string VersionInstrucciones(Catalogo catalogo) => "1";
-        public Task<Propuesta> ClasificarAsync(string mensaje, Catalogo catalogo, CancellationToken cancelacion) => Task.FromResult(propuesta);
+        public async Task<Propuesta> ClasificarAsync(string mensaje, Catalogo catalogo, CancellationToken cancelacion)
+        {
+            Interlocked.Increment(ref Llamadas);
+            await Task.Delay(milisegundos, cancelacion);
+            return propuesta;
+        }
     }
 
     [Fact]
@@ -192,6 +198,42 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
         Assert.Equal("retraso", solicitud.GetProperty("categoria").GetString());
         Assert.Equal("prueba", solicitud.GetProperty("intentos")[0].GetProperty("modelo").GetString());
         Assert.Equal(12, solicitud.GetProperty("intentos")[0].GetProperty("versionInstrucciones").GetString()!.Length);
+    }
+
+    [Fact]
+    public async Task Procesar_dos_veces_asigna_una_vez_y_deja_un_solo_aviso()
+    {
+        await using var api = Crear(bd, new IaFija(new("factura", "media", false)));
+        var cliente = Cliente(api);
+        var id = await Guardar(cliente, Nueva(mensaje: "Necesito la factura de mayo"));
+        async Task<JsonElement[]> Avisos() => [.. (await Leer(await cliente.GetAsync("/api/avisos?limite=200")))
+            .EnumerateArray().Where(a => a.GetProperty("id").GetString() == id)];
+
+        Assert.Empty(await Avisos());
+        await Leer(await cliente.PostAsync($"/api/solicitudes/{id}/procesar", null));
+        var segunda = await Leer(await cliente.PostAsync($"/api/solicitudes/{id}/procesar", null));
+        Assert.Equal("Asignada", segunda.GetProperty("estado").GetString());
+        Assert.Equal(1, segunda.GetProperty("intentos").GetArrayLength());
+        Assert.Equal("administracion", Assert.Single(await Avisos()).GetProperty("responsable").GetString());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.PostAsJsonAsync($"/api/avisos/{id}/enviado", new { estado = "EnRevision" })).StatusCode);
+        Assert.Single(await Avisos());
+        await cliente.PostAsJsonAsync($"/api/avisos/{id}/enviado", new { estado = "Asignada" });
+        Assert.Empty(await Avisos());
+    }
+
+    [Fact]
+    public async Task Procesar_a_la_vez_llama_a_la_IA_una_sola_vez()
+    {
+        var ia = new IaFija(new("factura", "media", false), milisegundos: 300);
+        await using var api = Crear(bd, ia);
+        var cliente = Cliente(api);
+        var id = await Guardar(cliente, Nueva(mensaje: "Necesito la factura de junio"));
+
+        var respuestas = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => cliente.PostAsync($"/api/solicitudes/{id}/procesar", null)));
+
+        Assert.All(respuestas, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        Assert.Equal(1, ia.Llamadas);
     }
 
     [Fact]

@@ -9,6 +9,9 @@ namespace GestorSolicitudes.Api.Controladores;
 public sealed class SolicitudesController(
     IRepositorioSolicitudes repositorio, RepositorioCatalogo catalogos, TimeProvider reloj) : ControllerBase
 {
+    /// <summary>El modelo local atiende una solicitud cada vez; en paralelo solo sumarían esperas.</summary>
+    private static readonly SemaphoreSlim TurnoDeProcesar = new(1);
+
     /// <summary>Guarda una solicitud. Repetir el mismo envío devuelve la que ya existía.</summary>
     [HttpPost]
     public async Task<ActionResult<DetalleSolicitud>> Recibir(
@@ -42,6 +45,29 @@ public sealed class SolicitudesController(
     public Task<ActionResult<DetalleSolicitud>> Clasificar(
         Guid id, [FromServices] ServicioClasificacion servicio, CancellationToken cancelacion) =>
         CambiarAsync(id, (solicitud, catalogo) => servicio.ClasificarAsync(solicitud, catalogo, cancelacion), cancelacion);
+
+    /// <summary>
+    /// Clasifica y, si no hace falta una persona, asigna. Lo usa la automatización: si ya estaba procesada, no cambia nada.
+    /// </summary>
+    [HttpPost("{id:guid}/procesar")]
+    public async Task<ActionResult<DetalleSolicitud>> Procesar(
+        Guid id, [FromServices] ServicioClasificacion servicio, CancellationToken cancelacion)
+    {
+        await TurnoDeProcesar.WaitAsync(cancelacion);
+        try
+        {
+            return await CambiarAsync(id, async (solicitud, catalogo) =>
+            {
+                if (solicitud.Estado != EstadoSolicitud.Recibida) return;
+                await servicio.ClasificarAsync(solicitud, catalogo, cancelacion);
+                if (solicitud.Estado == EstadoSolicitud.Clasificada) solicitud.Asignar(catalogo);
+            }, cancelacion);
+        }
+        finally
+        {
+            TurnoDeProcesar.Release();
+        }
+    }
 
     /// <summary>Una persona decide la clasificación. Se conserva el valor anterior.</summary>
     [HttpPut("{id:guid}/clasificacion")]

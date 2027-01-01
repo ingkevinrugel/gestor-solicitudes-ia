@@ -49,6 +49,10 @@ public sealed class Solicitud
     public string? Urgencia { get; private set; }
     public MotivoRevision? MotivoRevision { get; private set; }
     public string? Responsable { get; private set; }
+
+    /// <summary>Alguien tiene que atenderla y todavía no se le ha avisado.</summary>
+    public bool AvisoPendiente { get; private set; }
+
     public IReadOnlyList<CambioClasificacion> Cambios => _cambios;
     public IReadOnlyList<IntentoClasificacion> Intentos => _intentos;
 
@@ -89,6 +93,7 @@ public sealed class Solicitud
         Urgencia = decision.Urgencia;
         MotivoRevision = decision.Motivo;
         Estado = decision.RequiereRevision ? EstadoSolicitud.EnRevision : EstadoSolicitud.Clasificada;
+        AvisoPendiente = decision.RequiereRevision;
     }
 
     /// <summary>La decisión de una persona manda. Si ya estaba asignada, hay que asignarla de nuevo.</summary>
@@ -108,6 +113,7 @@ public sealed class Solicitud
         MotivoRevision = null;
         Responsable = null;
         Estado = EstadoSolicitud.Clasificada;
+        AvisoPendiente = false;
     }
 
     public void Asignar(Catalogo catalogo)
@@ -116,12 +122,20 @@ public sealed class Solicitud
         Responsable = catalogo.BuscarCategoria(Categoria)?.Responsable
             ?? throw new DatoNoValidoException($"La categoría «{Categoria}» ya no existe.");
         Estado = EstadoSolicitud.Asignada;
+        AvisoPendiente = true;
     }
 
     public void Cerrar()
     {
         Exigir(Estado == EstadoSolicitud.Asignada, "cerrar");
         Estado = EstadoSolicitud.Cerrada;
+        AvisoPendiente = false;
+    }
+
+    /// <param name="avisado">Estado del que se avisó. Si ya es otro, ese aviso no sirve para el actual.</param>
+    public void MarcarAvisada(EstadoSolicitud avisado)
+    {
+        if (Estado == avisado) AvisoPendiente = false;
     }
 
     private void Exigir(bool permitido, string accion)

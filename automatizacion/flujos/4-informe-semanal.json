@@ -1,0 +1,174 @@
+{
+  "id": "gestorInforme",
+  "name": "4. Informe semanal",
+  "nodes": [
+    {
+      "id": "nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        40
+      ],
+      "parameters": {
+        "content": "## Informe semanal\nLos lunes a las 8:00, con los datos de la semana anterior. Las cifras las calcula la API.",
+        "width": 420,
+        "height": 180
+      }
+    },
+    {
+      "id": "lunes-a-las-8",
+      "name": "Lunes a las 8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ajustes",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        260
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "api",
+              "name": "api",
+              "value": "http://host.docker.internal:5100",
+              "type": "string"
+            },
+            {
+              "id": "destinatario",
+              "name": "destinatario",
+              "value": "direccion@distribuidora.test",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "pedir-informe",
+      "name": "Pedir informe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        260
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.api }}/api/informes/semanal",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gestorApi",
+          "name": "API del gestor"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "enviar-informe",
+      "name": "Enviar informe",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        260
+      ],
+      "parameters": {
+        "fromEmail": "Gestor de solicitudes <gestor@distribuidora.test>",
+        "toEmail": "={{ $('Ajustes').first().json.destinatario }}",
+        "subject": "=Solicitudes del {{ DateTime.fromISO($json.desde).toFormat('d/M') }} al {{ DateTime.fromISO($json.hasta).toFormat('d/M/yyyy') }}",
+        "emailFormat": "text",
+        "text": "=Recibidas: {{ $json.recibidas }}{{ $json.porCategoria.map(c => '\\n  ' + (c.categoria ?? 'sin clasificar') + ': ' + c.total).join('') }}\n\nCorregidas por una persona: {{ $json.corregidas }}\nPendientes ahora, de cualquier semana: {{ $json.pendientes }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "gestorCorreo",
+          "name": "Correo"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "Lunes a las 8": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Pedir informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir informe": {
+      "main": [
+        [
+          {
+            "node": "Enviar informe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "errorWorkflow": "gestorErrores"
+  }
+}

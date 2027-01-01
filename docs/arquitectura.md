@@ -4,7 +4,7 @@
 flowchart LR
   C[Formulario o correo] --> N[n8n]
   N -->|1. registrar| A[API ASP.NET Core]
-  N -->|2. clasificar| A
+  N -->|2. procesar| A
   A --> B[(SQL Server)]
   A --> O[Ollama]
   N -->|3. avisar| R[Responsable]
@@ -48,6 +48,8 @@ Solo se crea una interfaz donde hay un cambio previsible. Lo demás se generaliz
 | SQL Server Express, en una base propia | Conocido por el equipo y ya disponible | PostgreSQL |
 | Modelo local detrás de una interfaz `IClasificador` | Sin coste, los datos no salen y se puede sustituir | Depender de un proveedor concreto |
 | Categorías en tablas | Se añaden sin publicar una versión nueva | Lista fija en el código |
+| La API sabe qué avisos faltan; n8n solo los envía | Si n8n o el correo caen, los avisos esperan en la base | Avisar justo después de clasificar: un fallo perdería el aviso |
+| n8n pregunta cada minuto | No hay que abrir la API a llamadas ni montar una cola | Cola de mensajes: se añadirá si el volumen lo pide |
 | Guardar primero, clasificar después | Un fallo de la IA no pierde solicitudes | Clasificar antes de guardar |
 
 ## Seguridad

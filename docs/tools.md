@@ -19,14 +19,10 @@ Everything runs locally, with no paid services. Versions are those of the develo
 | Vitest | 5 | Screen tests | Shares the Vite configuration |
 | xUnit | 2.9.3 | Automated tests | Standard in .NET |
 | Swagger UI | 10.3.1 | Trying the API from the browser | Documentation that generates itself |
+| n8n | 3.7.9 | Request form, notifications and weekly report | Connects forms, email and schedules without coding each connection. Free for internal use, under [its own licence](https://docs.n8n.io/sustainable-use-license/) |
+| Docker Desktop, with WSL | 4.103.0 | Running n8n | Isolated from the rest of the machine and easy to reproduce elsewhere. Free for personal use and small companies |
+| Mailpit | 1.35.1 | Test mailbox | Shows emails without really sending any |
 | Git and GitHub | | Code history and publishing | Every change is explained |
-
-## Planned
-
-| Tool | Purpose | Why this one |
-|---|---|---|
-| n8n | Request intake, notifications and weekly report | Connects email, forms and schedules without coding each connection |
-| Docker Desktop, with WSL | Running n8n | Isolated from the rest of the machine and easy to reproduce elsewhere |
 
 ## Alternatives ruled out
 

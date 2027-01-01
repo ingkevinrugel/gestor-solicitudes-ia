@@ -32,6 +32,10 @@ Revisar es completar una frase. La IA la trae rellena, la persona la corrige si 
 
 ![Entrada a la aplicación](docs/imagenes/entrada.png)
 
+![Flujo de n8n que envía los avisos y marca los que han salido](docs/imagenes/automatizacion.png)
+
+n8n envía los avisos. Una solicitud se marca como avisada solo cuando su correo ha salido.
+
 ## Estado
 
 | Parte | Tecnología | Estado |
@@ -41,7 +45,8 @@ Revisar es completar una frase. La IA la trae rellena, la persona la corrige si 
 | Almacenamiento, protegido contra duplicados y ediciones simultáneas | SQL Server, Entity Framework Core 10 | ✅ Hecho |
 | API: solicitudes, configuración e informe semanal, protegida con una clave | ASP.NET Core | ✅ Hecho |
 | Conexión con un modelo de IA local. Sin modelo configurado, todo pasa a revisión humana | Ollama | ✅ Hecho. [Resultados](docs/resultados-ia.md) |
-| Entrada, avisos e informe semanal | n8n | Previsto |
+| Formulario de entrada, avisos por correo e informe semanal | n8n en Docker | ✅ Hecho. [Cómo funciona](docs/automatizacion.md) |
+| Entrada por correo | n8n | Previsto |
 | Pantallas de bandeja y revisión, con inicio de sesión | React, TypeScript | ✅ Hecho |
 | Pantallas de resumen y configuración | React, TypeScript | Previsto |
 
@@ -108,6 +113,7 @@ El núcleo solo depende de .NET. No conoce la base de datos, el proveedor de IA 
 | Guardar primero y clasificar después | Un fallo de la IA nunca pierde una solicitud |
 | Reglas en C#, no en n8n | Se pueden probar y versionar |
 | Filas ordenadas físicamente por un número creciente, no por un Guid | Evita que la tabla se fragmente al crecer |
+| La API sabe qué avisos faltan; n8n solo los envía | Si n8n o el correo caen, los avisos esperan en la base de datos |
 | Modelo local | Sin coste, y los datos no salen del equipo |
 | Una sola API por capas | Fácil de desplegar y posible de dividir después |
 | Crecimiento documentado, no construido por adelantado | Cada cambio se hace cuando hay una necesidad real |
@@ -135,6 +141,8 @@ La aplicación queda en <http://localhost:5180>. Para probar la API directamente
 
 Abre <http://localhost:5100/swagger>, pulsa **Authorize** y escribe la clave.
 
+Para el formulario, los avisos y el informe, abre Docker Desktop y ejecuta `automatizacion\preparar.ps1`. Está explicado en [automatización](docs/automatizacion.md).
+
 Las personas entran con usuario y contraseña; los programas, como n8n, con la clave.
 
 | Operación | Para qué sirve |
@@ -142,9 +150,11 @@ Las personas entran con usuario y contraseña; los programas, como n8n, con la c
 | `POST /api/solicitudes` | Guardar una solicitud. Repetir el envío devuelve la que ya existe |
 | `GET /api/solicitudes` | Listar por estado, página a página |
 | `POST /api/solicitudes/{id}/clasificar` | Pedir la clasificación a la IA |
+| `POST /api/solicitudes/{id}/procesar` | Clasificar y asignar en un paso. Repetirlo no cambia nada |
 | `PUT /api/solicitudes/{id}/clasificacion` | Corregir la clasificación, conservando el valor anterior |
 | `POST /api/solicitudes/{id}/asignar` y `/cerrar` | Asignar y cerrar |
 | `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias, expresiones delicadas y la guía para la IA |
+| `GET /api/avisos` y `POST /api/avisos/{id}/enviado` | Avisos pendientes de enviar, y marcarlos cuando han salido |
 | `GET /api/informes/semanal` | Informe semanal |
 
 ## Ejecutar las pruebas
@@ -177,8 +187,9 @@ dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s ba
 | [`backend/pruebas`](backend/pruebas) | Pruebas automáticas |
 | [`backend/herramientas`](backend/herramientas) | Programa que mide los aciertos de la IA |
 | [`frontend`](frontend) | Las pantallas |
+| [`automatizacion`](automatizacion) | Los flujos de n8n y su instalación con Docker |
 | [`datos`](datos) | 30 solicitudes ficticias para medir la IA |
-| [`docs`](docs) | [Negocio de ejemplo](docs/negocio.md), [especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md), [guía de clasificación](docs/guia-clasificacion.md), [resultados de la IA](docs/resultados-ia.md), [herramientas y motivos](docs/herramientas.md) y [preparar un equipo nuevo](docs/equipo-nuevo.md) |
+| [`docs`](docs) | [Negocio de ejemplo](docs/negocio.md), [especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md), [guía de clasificación](docs/guia-clasificacion.md), [resultados de la IA](docs/resultados-ia.md), [automatización](docs/automatizacion.md), [herramientas y motivos](docs/herramientas.md) y [preparar un equipo nuevo](docs/equipo-nuevo.md) |
 
 ## Autor
 

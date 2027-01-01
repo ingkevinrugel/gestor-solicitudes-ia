@@ -47,6 +47,16 @@ public sealed class Consultas(GestorContexto contexto)
         return new Pagina([.. filas.Take(limite).Select(f => f.Resumen)], hayMas ? filas[limite - 1].Secuencia : null);
     }
 
+    public async Task<IReadOnlyList<ResumenSolicitud>> AvisosPendientesAsync(int limite, CancellationToken cancelacion = default) =>
+        await contexto.Solicitudes.AsNoTracking()
+            .Where(s => s.AvisoPendiente)
+            .OrderBy(s => EF.Property<long>(s, "Secuencia"))
+            .Take(Math.Clamp(limite, 1, LimiteMaximo))
+            .Select(s => new ResumenSolicitud(
+                s.Id, s.Canal, s.Contacto, s.Mensaje.Substring(0, LongitudExtracto), s.RecibidaEn, s.Estado,
+                s.Categoria, s.Urgencia, s.MotivoRevision, s.Responsable, s.PosibleDuplicadoDe))
+            .ToListAsync(cancelacion);
+
     /// <summary>Incluye los estados sin ninguna solicitud.</summary>
     public async Task<IReadOnlyDictionary<EstadoSolicitud, int>> TotalesAsync(CancellationToken cancelacion = default)
     {

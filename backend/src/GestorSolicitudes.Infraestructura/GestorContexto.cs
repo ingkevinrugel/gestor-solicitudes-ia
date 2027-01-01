@@ -73,6 +73,8 @@ public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : 
         tabla.HasIndex(s => new { s.Canal, s.IdExterno }).IsUnique();
         tabla.HasIndex(s => new { s.Huella, s.RecibidaEn });
         tabla.HasIndex(nameof(Solicitud.Estado), "Secuencia");
+        // Solo contiene las pendientes, así que sigue siendo pequeño aunque la tabla crezca.
+        tabla.HasIndex(["Secuencia"], "IX_Solicitudes_AvisoPendiente").HasFilter("[AvisoPendiente] = 1");
         tabla.HasIndex(s => s.RecibidaEn).IncludeProperties(s => s.Categoria);
 
         tabla.OwnsMany(s => s.Cambios, cambio =>

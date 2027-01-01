@@ -63,9 +63,10 @@ dotnet test backend/pruebas/GestorSolicitudes.Pruebas.Integracion
 npm --prefix frontend test
 dotnet run --project backend/src/GestorSolicitudes.Api
 npm --prefix frontend run dev          # en otra terminal
+powershell -ExecutionPolicy Bypass -File automatizacion\preparar.ps1   # con Docker abierto
 ```
 
-La aplicación queda en <http://localhost:5180>, con usuario `admin` y contraseña `admin`. La API crea la base de datos al arrancar. Abre <http://localhost:5100/swagger>; `http://localhost:5100/salud` debe responder `Healthy`.
+La aplicación queda en <http://localhost:5180>, con usuario `admin` y contraseña `admin`. La API crea la base de datos al arrancar. Abre <http://localhost:5100/swagger>; `http://localhost:5100/salud` debe responder `Healthy`. Para probar n8n, envía una solicitud en <http://localhost:5678/form/solicitud> y mira el aviso en <http://localhost:8025>: llega en uno o dos minutos.
 
 ## Lo que no está en GitHub
 
@@ -73,5 +74,6 @@ La aplicación queda en <http://localhost:5180>, con usuario `admin` y contrase�
 |---|---|
 | Claves (`user-secrets`) | Crear otras nuevas con el paso 3 |
 | Solicitudes guardadas en la base de datos | Hacer una copia `.bak` en SSMS y restaurarla. Sin ella, la base empieza vacía |
+| n8n: flujos y credenciales | Nada: `preparar.ps1` los instala. El historial de ejecuciones no se conserva |
 | Modelos de IA | Descargarlos otra vez con el paso 2 |
 | Conversaciones y memoria de Claude | Copiar la carpeta del proyecto dentro de `%USERPROFILE%\.claude\projects`. Su nombre depende de la ruta del proyecto |

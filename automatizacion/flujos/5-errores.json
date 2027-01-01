@@ -1,0 +1,127 @@
+{
+  "id": "gestorErrores",
+  "name": "5. Aviso de errores",
+  "nodes": [
+    {
+      "id": "nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        40
+      ],
+      "parameters": {
+        "content": "## Errores\nLos demás flujos llaman a este cuando fallan. Del mismo fallo solo avisa una vez por hora, para no llenar el buzón mientras algo está caído.",
+        "width": 440,
+        "height": 180
+      }
+    },
+    {
+      "id": "cuando-falla-un-flujo",
+      "name": "Cuando falla un flujo",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "una-vez-por-hora",
+      "name": "Una vez por hora",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        260
+      ],
+      "parameters": {
+        "jsCode": "const { workflow, execution, trigger } = $input.first().json\nconst error = execution?.error ?? trigger?.error ?? {}\nconst paso = execution?.lastNodeExecuted ?? 'inicio'\n\nconst avisados = $getWorkflowStaticData('global')\nconst clave = workflow.name + ' / ' + paso\nconst ahora = Date.now()\nif (ahora - (avisados[clave] ?? 0) < 60 * 60 * 1000) return []\n\nreturn [{ json: { clave, flujo: workflow.name, paso, mensaje: error.message ?? 'Sin detalle', enlace: execution?.url ?? '' } }]\n"
+      }
+    },
+    {
+      "id": "avisar-al-administrador",
+      "name": "Avisar al administrador",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        260
+      ],
+      "parameters": {
+        "fromEmail": "Gestor de solicitudes <gestor@distribuidora.test>",
+        "toEmail": "admin@distribuidora.test",
+        "subject": "=Falla el flujo «{{ $json.flujo }}»",
+        "emailFormat": "text",
+        "text": "=Paso: {{ $json.paso }}\nError: {{ $json.mensaje }}\n\nVer en n8n: {{ $json.enlace }}\n\nSi se repite, el próximo aviso llegará dentro de una hora.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "gestorCorreo",
+          "name": "Correo"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "recordar-el-aviso",
+      "name": "Recordar el aviso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        260
+      ],
+      "parameters": {
+        "jsCode": "$getWorkflowStaticData('global')[$('Una vez por hora').first().json.clave] = Date.now()\nreturn []\n"
+      }
+    }
+  ],
+  "connections": {
+    "Cuando falla un flujo": {
+      "main": [
+        [
+          {
+            "node": "Una vez por hora",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Una vez por hora": {
+      "main": [
+        [
+          {
+            "node": "Avisar al administrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar al administrador": {
+      "main": [
+        [
+          {
+            "node": "Recordar el aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid"
+  }
+}

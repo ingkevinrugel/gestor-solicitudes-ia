@@ -19,14 +19,10 @@ Todo funciona en local y sin servicios de pago. Las versiones son las del equipo
 | Vitest | 5 | Pruebas de las pantallas | Comparte la configuración de Vite |
 | xUnit | 2.9.3 | Pruebas automáticas | Estándar en .NET |
 | Swagger UI | 10.3.1 | Probar la API desde el navegador | Documentación que se genera sola |
+| n8n | 3.7.9 | Formulario de entrada, avisos e informe semanal | Conecta formularios, correo y horarios sin programar cada conexión. Gratis para uso interno, con [licencia propia](https://docs.n8n.io/sustainable-use-license/) |
+| Docker Desktop, con WSL | 4.103.0 | Ejecutar n8n | Aislado del resto del equipo y fácil de reproducir en otro. Gratis para uso personal y empresas pequeñas |
+| Mailpit | 1.35.1 | Buzón de prueba | Permite ver los correos sin enviar ninguno de verdad |
 | Git y GitHub | | Historial y publicación del código | Cada cambio queda explicado |
-
-## Previstas
-
-| Herramienta | Para qué | Por qué esta |
-|---|---|---|
-| n8n | Entrada de solicitudes, avisos e informe semanal | Conecta correo, formularios y horarios sin programar cada conexión |
-| Docker Desktop, con WSL | Ejecutar n8n | Aislado del resto del equipo y fácil de reproducir en otro |
 
 ## Alternativas descartadas
 

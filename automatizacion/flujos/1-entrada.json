@@ -1,0 +1,204 @@
+{
+  "id": "gestorEntrada",
+  "name": "1. Entrada de solicitudes",
+  "nodes": [
+    {
+      "id": "nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        20
+      ],
+      "parameters": {
+        "content": "## Entrada\nConfirma al cliente solo cuando la solicitud está guardada.\n\nSi no se puede guardar, se lo dice. La caída de la API la avisan los flujos 2 y 3.",
+        "width": 420,
+        "height": 200
+      }
+    },
+    {
+      "id": "formulario",
+      "name": "Formulario",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "formTitle": "Cuéntanos qué necesitas",
+        "formDescription": "Tu solicitud llega directamente a la persona que puede resolverla.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Tu correo o teléfono",
+              "fieldType": "text",
+              "fieldName": "contacto",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Tu solicitud",
+              "fieldType": "textarea",
+              "fieldName": "mensaje",
+              "requiredField": true,
+              "placeholder": "Si tienes un número de pedido o de factura, inclúyelo."
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Enviar solicitud",
+          "path": "solicitud",
+          "customCss": ":root {\n  --font-family: 'Segoe UI', sans-serif;\n  --font-size-input: 16px;\n  --font-size-label: 15px;\n  --font-size-header: 26px;\n  --color-background: #05323a;\n  --color-header: #05323a;\n  --color-label: #05323a;\n  --color-input-text: #05323a;\n  --color-focus-border: #05323a;\n  --color-submit-btn-bg: #ffc91f;\n  --color-submit-btn-text: #05323a;\n  --color-required: #b3261e;\n}"
+        }
+      },
+      "webhookId": "6f0e3c1a-9d55-4b7e-8a41-2f6f5d3b7c10"
+    },
+    {
+      "id": "ajustes",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        260
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "api",
+              "name": "api",
+              "value": "http://host.docker.internal:5100",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "guardar-solicitud",
+      "name": "Guardar solicitud",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.api }}/api/solicitudes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ canal: 'formulario', idExterno: `${$execution.id}-${$json.submittedAt}`, contacto: $json.contacto, mensaje: $json.mensaje }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gestorApi",
+          "name": "API del gestor"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "confirmar",
+      "name": "Confirmar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        160
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "Solicitud registrada",
+        "completionMessage": "Hemos guardado tu mensaje y lo atenderá la persona adecuada.",
+        "options": {
+          "customCss": ":root {\n  --font-family: 'Segoe UI', sans-serif;\n  --font-size-input: 16px;\n  --font-size-label: 15px;\n  --font-size-header: 26px;\n  --color-background: #05323a;\n  --color-header: #05323a;\n  --color-label: #05323a;\n  --color-input-text: #05323a;\n  --color-focus-border: #05323a;\n  --color-submit-btn-bg: #ffc91f;\n  --color-submit-btn-text: #05323a;\n  --color-required: #b3261e;\n}"
+        }
+      },
+      "webhookId": "0b8f1f0e-6a0c-4a53-9a55-5b1f0a6f2c11"
+    },
+    {
+      "id": "no-se-pudo-guardar",
+      "name": "No se pudo guardar",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        660,
+        360
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "No hemos podido guardar tu solicitud",
+        "completionMessage": "Inténtalo otra vez dentro de unos minutos. Si el mensaje es muy largo, prueba a resumirlo.",
+        "options": {
+          "customCss": ":root {\n  --font-family: 'Segoe UI', sans-serif;\n  --font-size-input: 16px;\n  --font-size-label: 15px;\n  --font-size-header: 26px;\n  --color-background: #05323a;\n  --color-header: #05323a;\n  --color-label: #05323a;\n  --color-input-text: #05323a;\n  --color-focus-border: #05323a;\n  --color-submit-btn-bg: #ffc91f;\n  --color-submit-btn-text: #05323a;\n  --color-required: #b3261e;\n}"
+        }
+      },
+      "webhookId": "9a4b7c52-1d3e-4f86-b0a7-3c2e8d6f4a12"
+    }
+  ],
+  "connections": {
+    "Formulario": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Guardar solicitud",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar solicitud": {
+      "main": [
+        [
+          {
+            "node": "Confirmar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No se pudo guardar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "errorWorkflow": "gestorErrores"
+  }
+}

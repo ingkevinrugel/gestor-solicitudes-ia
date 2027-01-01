@@ -1,0 +1,42 @@
+# n8n y un buzón de correo de prueba. Solo se pueden abrir desde este equipo.
+# La primera vez, usa preparar.ps1: crea la clave de cifrado e instala los flujos.
+name: gestor-solicitudes
+
+services:
+  n8n:
+    image: n8nio/n8n:3.7.9
+    restart: unless-stopped
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Ejecuta preparar.ps1}
+      N8N_EDITOR_BASE_URL: http://localhost:5678
+      N8N_WEBHOOK_URL: http://localhost:5678
+      GENERIC_TIMEZONE: Europe/Madrid
+      TZ: Europe/Madrid
+      # Acceso de desarrollo: admin@distribuidora.test / admin. Cámbialo antes de abrir n8n a otros equipos.
+      N8N_INSTANCE_OWNER_MANAGED_BY_ENV: "true"
+      N8N_INSTANCE_OWNER_EMAIL: admin@distribuidora.test
+      N8N_INSTANCE_OWNER_FIRST_NAME: Administrador
+      N8N_INSTANCE_OWNER_LAST_NAME: Demo
+      N8N_INSTANCE_OWNER_PASSWORD_HASH: '$$2a$$10$$M2ACMOnlz8YrsUtLWEqc/O0IPryaUD9TDEURMRBI/qdTrY0Xpzct.'
+      # Sin envío de datos de uso ni consultas a servidores externos.
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_TEMPLATES_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_HIRING_BANNER_ENABLED: "false"
+      # Las ejecuciones guardadas contienen mensajes de clientes: se borran a los 7 días.
+      EXECUTIONS_DATA_MAX_AGE: 168
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: 2000
+    volumes:
+      - n8n:/home/node/.n8n
+      - ./flujos:/flujos:ro
+    depends_on: [correo]
+
+  correo:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+
+volumes:
+  n8n:

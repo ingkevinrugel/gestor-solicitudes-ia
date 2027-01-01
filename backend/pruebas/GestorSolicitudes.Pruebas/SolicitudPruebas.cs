@@ -79,6 +79,23 @@ public class SolicitudPruebas
     }
 
     [Fact]
+    public void Solo_hay_aviso_pendiente_cuando_alguien_tiene_que_atenderla()
+    {
+        var solicitud = Nueva();
+        Assert.False(solicitud.AvisoPendiente);
+        solicitud.AplicarDecision(new Decision("retraso", "baja", MotivoRevision.MensajeAmbiguo));
+        Assert.True(solicitud.AvisoPendiente);
+
+        solicitud.Corregir("factura", "alta", "Marta", Atencion, Fecha);
+        Assert.False(solicitud.AvisoPendiente);
+        solicitud.Asignar(Atencion);
+        solicitud.MarcarAvisada(EstadoSolicitud.EnRevision); // Llega tarde el aviso de la revisión.
+        Assert.True(solicitud.AvisoPendiente);
+        solicitud.MarcarAvisada(EstadoSolicitud.Asignada);
+        Assert.False(solicitud.AvisoPendiente);
+    }
+
+    [Fact]
     public void Una_correccion_no_valida_no_cambia_nada()
     {
         var solicitud = Clasificada();

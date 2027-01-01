@@ -18,21 +18,32 @@ public class RespuestasPruebas
             Recibidas = opciones;
             return apagado ? throw new ClasificadorNoDisponibleException("apagado") : Task.FromResult(elegida);
         }
+
+        public Task<RespuestaAnterior?> ElegirParecidaAsync(
+            string mensaje, IReadOnlyList<RespuestaAnterior> anteriores, CancellationToken cancelacion) =>
+            apagado ? throw new ClasificadorNoDisponibleException("apagado") : Task.FromResult<RespuestaAnterior?>(anteriores[0]);
     }
 
     private sealed class Fuente(string? texto) : IFuenteDeRespuestas
     {
         public Task<IReadOnlyList<Opcion>> OpcionesAsync(CancellationToken cancelacion) =>
-            Task.FromResult<IReadOnlyList<Opcion>>([new("dato", "pide un dato"), new("horario", "repetida")]);
+            Task.FromResult<IReadOnlyList<Opcion>>([new("dato", "pide un dato", "un dato"), new("horario", "repetida", "otra")]);
         public Task<string?> ResponderAsync(string codigo, Solicitud solicitud, CancellationToken cancelacion) => Task.FromResult(texto);
     }
 
+    private sealed class Historial(params RespuestaAnterior[] anteriores) : IHistorialDeRespuestas
+    {
+        public Task<IReadOnlyList<RespuestaAnterior>> RecientesAsync(CancellationToken cancelacion) =>
+            Task.FromResult<IReadOnlyList<RespuestaAnterior>>(anteriores);
+    }
+
     private static async Task<Solicitud> Resolver(
-        Elector elector, string? dato = null, string urgencia = "media", string contacto = "ana@ejemplo.test", MotivoRevision? motivo = null)
+        Elector elector, string? dato = null, string urgencia = "media", string contacto = "ana@ejemplo.test", MotivoRevision? motivo = null,
+        params RespuestaAnterior[] anteriores)
     {
         var solicitud = Nueva(contacto: contacto);
         solicitud.AplicarDecision(new Decision("retraso", urgencia, motivo));
-        await new ServicioRespuestas(elector, [new Fuente(dato)], new Reloj(), new()).ResolverAsync(solicitud, ConRespuestas);
+        await new ServicioRespuestas(elector, [new Fuente(dato)], new Historial(anteriores), new Reloj(), new()).ResolverAsync(solicitud, ConRespuestas);
         return solicitud;
     }
 
@@ -58,6 +69,7 @@ public class RespuestasPruebas
         Assert.Equal((TipoMensaje.Automatica, elegida), (mensaje.Tipo, mensaje.Autor));
         Assert.Contains(esperado, mensaje.Texto);
         Assert.Contains("automática", mensaje.Texto);
+        Assert.Equal("«Abrimos a las 9:00.»", elector.Recibidas![0].Contesta);
         Assert.Equal(["horario", "dato"], elector.Recibidas!.Select(o => o.Codigo));
     }
 
@@ -90,6 +102,30 @@ public class RespuestasPruebas
         Assert.Equal((EstadoSolicitud.Asignada, true), (solicitud.Estado, solicitud.AvisoPendiente));
         Assert.Empty(solicitud.Mensajes);
         Assert.Throws<DatoNoValidoException>(() => solicitud.Responder("Hola", "Marta", Fecha));
+    }
+
+    [Fact]
+    public async Task Lo_que_contesto_una_persona_se_sugiere_a_la_siguiente_y_nunca_se_envia_solo()
+    {
+        var anterior = new RespuestaAnterior("¿Cuánto mide el cable?", "Un metro.");
+        var solicitud = await Resolver(new Elector(null), anteriores: anterior);
+        Assert.Equal("Un metro.", solicitud.Sugerencia);
+        EsperaAUnaPersona(solicitud);
+
+        Assert.Null((await Resolver(new Elector(null, apagado: true), anteriores: anterior)).Sugerencia);
+        Assert.Null((await Resolver(new Elector("horario"), anteriores: anterior)).Sugerencia); // Ya se contestó sola.
+    }
+
+    [Fact]
+    public void Asignar_a_mano_avisa_al_cliente_una_sola_vez()
+    {
+        var solicitud = Nueva();
+        var servicio = new ServicioRespuestas(new Elector(null), [], new Historial(), new Reloj(), new());
+        solicitud.Corregir("retraso", "media", "Marta", ConRespuestas, Fecha);
+        servicio.Asignar(solicitud, ConRespuestas);
+        solicitud.Corregir("factura", "media", "Marta", ConRespuestas, Fecha);
+        servicio.Asignar(solicitud, ConRespuestas);
+        EsperaAUnaPersona(solicitud);
     }
 
     [Fact]

@@ -32,7 +32,7 @@ public sealed class Pedido
 
 public sealed partial class FuentePedidos(GestorContexto contexto, TimeProvider reloj, TimeZoneInfo zona) : IFuenteDeRespuestas
 {
-    public static readonly Opcion Opcion = new("pedido", "pregunta dónde está o cuándo llega un pedido que ya hizo");
+    public static readonly Opcion Opcion = new("pedido", "pregunta dónde está o cuándo llega un pedido que ya hizo", "el estado y la fecha de llegada");
 
     public Task<IReadOnlyList<Opcion>> OpcionesAsync(CancellationToken cancelacion) => Task.FromResult<IReadOnlyList<Opcion>>([Opcion]);
 
@@ -62,7 +62,7 @@ public sealed class FuenteProductos(GestorContexto contexto, TimeProvider reloj,
     private const string Prefijo = "stock-";
 
     public static Opcion Opcion(string codigo, string nombre) =>
-        new(Prefijo + codigo, $"pregunta si hay {nombre}, si tenemos una cantidad o cuánto cuesta");
+        new(Prefijo + codigo, $"pregunta si hay {nombre}, si tenemos una cantidad o cuánto cuesta", "las unidades disponibles y el precio");
 
     public async Task<IReadOnlyList<Opcion>> OpcionesAsync(CancellationToken cancelacion) =>
         await contexto.Set<Producto>().AsNoTracking().OrderBy(p => p.Codigo).Take(Maximo)

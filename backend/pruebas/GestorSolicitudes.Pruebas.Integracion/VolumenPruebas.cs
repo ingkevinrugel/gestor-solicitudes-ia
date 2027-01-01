@@ -28,7 +28,7 @@ public class VolumenPruebas(BaseDePruebas bd, ITestOutputHelper salida) : IClass
             INSERT CambiosClasificacion (SolicitudId, Persona, Fecha, CategoriaNueva, UrgenciaNueva)
             SELECT Id, 'Marta', RecibidaEn, 'retraso', 'media' FROM Solicitudes WHERE Secuencia % 20 = 1;
             INSERT MensajesCliente (SolicitudId, Tipo, Texto, Fecha, EnviadoEn)
-            SELECT Id, CASE WHEN Secuencia % 2 = 0 THEN 'Automatica' ELSE 'Espera' END, 'Hola', RecibidaEn,
+            SELECT Id, CASE WHEN Secuencia % 2 = 0 THEN 'Automatica' WHEN Secuencia % 50 = 1 THEN 'Persona' ELSE 'Espera' END, 'Hola', RecibidaEn,
                    CASE WHEN Secuencia % 1000 = 0 THEN NULL ELSE RecibidaEn END FROM Solicitudes;
             """);
 
@@ -42,6 +42,8 @@ public class VolumenPruebas(BaseDePruebas bd, ITestOutputHelper salida) : IClass
         var recientes = await Medir("últimas primero", () => consultas.ListarAsync(null, 0, 50, recientes: true));
         Assert.Equal(50, recientes.Solicitudes.Count);
         Assert.Equal(50, (await Medir("correos pendientes", () => consultas.RespuestasPendientesAsync(50))).Count);
+
+        Assert.Equal(20, (await Medir("respuestas anteriores", () => consultas.RecientesAsync(default))).Count);
 
         // La semana del 19 de octubre termina con el cambio de hora: tiene 169 horas.
         var informe = await Medir("informe", () => consultas.InformeAsync(new DateOnly(2026, 10, 21), Madrid));

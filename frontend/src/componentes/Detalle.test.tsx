@@ -8,7 +8,7 @@ import { Detalle } from './Detalle';
 const base: Solicitud = {
   id: '1', canal: 'correo', contacto: 'Bar Norte', mensaje: 'Han llegado rotas', recibidaEn: '2026-12-01T10:00:00Z',
   estado: 'EnRevision', categoria: 'retraso', urgencia: 'media', motivoRevision: 'MensajeDelicado',
-  responsable: null, posibleDuplicadoDe: null, cambios: [], intentos: [], mensajes: [], admiteRespuesta: true,
+  responsable: null, posibleDuplicadoDe: null, cambios: [], intentos: [], mensajes: [], admiteRespuesta: true, sugerencia: null,
 };
 const catalogo = {
   categorias: [{ codigo: 'retraso', responsable: 'logistica' }, { codigo: 'devolucion', responsable: 'posventa' }],
@@ -62,7 +62,7 @@ test('si otra persona se adelanta, muestra el motivo y no avanza', async () => {
 test('sin clasificar, no se puede asignar hasta completar la frase', async () => {
   mostrar({ estado: 'Recibida', categoria: null, urgencia: null, motivoRevision: null });
   expect((await screen.findByRole<HTMLButtonElement>('button', { name: 'Asignar' })).disabled).toBe(true);
-  screen.getByRole('button', { name: 'Clasificar con IA' });
+  screen.getByRole('button', { name: 'Clasificar y contestar con IA' });
 });
 
 test('una solicitud cerrada es de solo lectura', async () => {
@@ -80,6 +80,29 @@ test('responder envía el texto, y sin texto no deja', async () => {
   fireEvent.click(boton);
   await waitFor(() => expect(alTerminar).toHaveBeenCalled());
   expect(enviados).toEqual(['POST /api/solicitudes/1/responder {"texto":"Sale mañana."}']);
+});
+
+test('una respuesta se puede guardar para otros clientes, con otro texto', async () => {
+  const { enviados } = mostrar({ estado: 'Asignada', responsable: 'logistica', motivoRevision: null });
+  const boton = await screen.findByRole<HTMLButtonElement>('button', { name: 'Enviar respuesta y cerrar' });
+  fireEvent.change(screen.getByLabelText(/Tu respuesta/), { target: { value: 'Ana, te hago un 10 %.' } });
+  fireEvent.click(screen.getByLabelText('Usar también con otros clientes'));
+  expect(boton.disabled).toBe(true);
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Texto para los demás').value).toBe('Ana, te hago un 10 %.');
+  fireEvent.change(screen.getByLabelText('Texto para los demás'), { target: { value: 'Hacemos un 10 %.' } });
+  fireEvent.change(screen.getByLabelText('Cuándo enviarla'), { target: { value: 'pregunta por cantidad' } });
+  fireEvent.change(screen.getByLabelText('Nombre corto'), { target: { value: ' cantidad ' } });
+  fireEvent.click(boton);
+  await waitFor(() => expect(enviados).toHaveLength(1));
+  expect(JSON.parse(enviados[0]!.slice(enviados[0]!.indexOf('{')))).toEqual({
+    texto: 'Ana, te hago un 10 %.', guardar: { codigo: 'cantidad', cuando: 'pregunta por cantidad', texto: 'Hacemos un 10 %.' },
+  });
+});
+
+test('la sugerencia se puede usar y cambiar antes de enviarla', async () => {
+  mostrar({ estado: 'Asignada', responsable: 'logistica', motivoRevision: null, sugerencia: 'Es de un metro.' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Usar esta respuesta' }));
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/Tu respuesta/).value).toBe('Es de un metro.');
 });
 
 test('sin un correo del cliente solo se puede llamar y cerrar', async () => {

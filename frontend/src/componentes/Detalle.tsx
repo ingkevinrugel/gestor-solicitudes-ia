@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { api, type Catalogo, type Mensaje, type Solicitud } from '../api';
+import { api, type Catalogo, type Mensaje, type RespuestaPreparada, type Solicitud } from '../api';
 import { fechaCompleta, motivos, nombreEstado, segundos, texto } from '../textos';
 
 export function Detalle({ id, ruta, alTerminar }: { id: string; ruta: string; alTerminar: () => void }) {
@@ -35,16 +35,22 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
   const [categoria, setCategoria] = useState(s.categoria ?? '');
   const [urgencia, setUrgencia] = useState(s.urgencia ?? '');
   const [respuesta, setRespuesta] = useState('');
+  const [guardar, setGuardar] = useState<Partial<RespuestaPreparada> | null>(null);
   const responsable = catalogo.categorias.find((c) => c.codigo === categoria)?.responsable;
   const cambiada = categoria !== (s.categoria ?? '') || urgencia !== (s.urgencia ?? '');
   const porResponder = s.estado === 'Asignada' && !cambiada;
+  // Mientras no se retoque, el texto para otros clientes es el mismo que se envía.
+  const preparada = guardar && {
+    codigo: (guardar.codigo ?? '').trim(), cuando: (guardar.cuando ?? '').trim(), texto: (guardar.texto ?? respuesta).trim(),
+  };
+  const puedeEnviar = respuesta.trim() && (!preparada || (preparada.codigo && preparada.cuando && preparada.texto));
   const ultimo = s.intentos.at(-1);
 
   const accion = useMutation({
     mutationFn: (hacer: { paso: () => Promise<Solicitud>; termina: boolean }) => hacer.paso(),
     onSuccess: (_, hecho) => { if (hecho.termina) alTerminar(); },
     // También tras un error: otra persona ha podido cambiarla.
-    onSettled: () => Promise.all([['lista'], ['totales'], ['solicitud', s.id]].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
+    onSettled: () => Promise.all([['lista'], ['totales'], ['solicitud', s.id], ...(guardar ? [['catalogo']] : [])].map((queryKey) => cliente.invalidateQueries({ queryKey }))),
   });
 
   async function asignar() {
@@ -85,16 +91,37 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
         )}
 
         {porResponder && (s.admiteRespuesta ? (
-          <label className="respuesta">
-            Tu respuesta para {s.contacto}
-            <textarea rows={5} maxLength={4_000} value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />
-          </label>
+          <div className="respuesta">
+            {s.sugerencia && (
+              <div className="sugerencia">
+                <p><strong>Ya se contestó algo parecido.</strong> Se escribió para otro cliente: revísala antes de enviarla.</p>
+                <p className="correo">{s.sugerencia}</p>
+                <button type="button" className="boton secundario" onClick={() => setRespuesta(s.sugerencia!)}>Usar esta respuesta</button>
+              </div>
+            )}
+            <label>
+              Tu respuesta para {s.contacto}
+              <textarea rows={5} maxLength={4_000} value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />
+            </label>
+            <label className="casilla">
+              <input type="checkbox" checked={guardar !== null} onChange={(e) => setGuardar(e.target.checked ? {} : null)} />
+              Usar también con otros clientes
+            </label>
+            {guardar && (
+              <div className="para-otros">
+                <p className="ayuda">La IA la enviará sola cuando reconozca la pregunta. Quita lo que solo valga para este cliente. El saludo y la despedida se añaden solos.</p>
+                <label>Cuándo enviarla<input placeholder="pregunta por descuentos al comprar mucha cantidad" maxLength={300} value={guardar.cuando ?? ''} onChange={(e) => setGuardar({ ...guardar, cuando: e.target.value })} /></label>
+                <label>Texto para los demás<textarea rows={3} maxLength={2_000} value={guardar.texto ?? respuesta} onChange={(e) => setGuardar({ ...guardar, texto: e.target.value })} /></label>
+                <label>Nombre corto<input placeholder="descuento por cantidad" maxLength={100} value={guardar.codigo ?? ''} onChange={(e) => setGuardar({ ...guardar, codigo: e.target.value })} /></label>
+              </div>
+            )}
+          </div>
         ) : <p>El cliente no dejó un correo. Llámale y después cierra la solicitud.</p>)}
 
         {accion.isError && <p className="error" role="alert">{accion.error.message}</p>}
         <div className="acciones">
           {porResponder && s.admiteRespuesta && (
-            <button className="boton" disabled={accion.isPending || !respuesta.trim()} onClick={() => accion.mutate({ paso: () => api.responder(s.id, respuesta), termina: true })}>
+            <button className="boton" disabled={accion.isPending || !puedeEnviar} onClick={() => accion.mutate({ paso: () => api.responder(s.id, respuesta, preparada ?? undefined), termina: true })}>
               Enviar respuesta y cerrar
             </button>
           )}
@@ -109,8 +136,8 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
             </button>
           )}
           {s.estado === 'Recibida' && (
-            <button className="boton secundario" disabled={accion.isPending} onClick={() => accion.mutate({ paso: () => api.clasificar(s.id), termina: false })}>
-              {accion.isPending ? 'Clasificando…' : 'Clasificar con IA'}
+            <button className="boton secundario" disabled={accion.isPending} onClick={() => accion.mutate({ paso: () => api.procesar(s.id), termina: false })}>
+              {accion.isPending ? 'Un momento…' : 'Clasificar y contestar con IA'}
             </button>
           )}
         </div>

@@ -24,6 +24,7 @@ builder.Services.AddScoped<Consultas>();
 builder.Services.AddScoped<ServicioRecepcion>();
 builder.Services.AddScoped<ServicioClasificacion>();
 builder.Services.AddScoped<ServicioRespuestas>();
+builder.Services.AddScoped<IHistorialDeRespuestas>(s => s.GetRequiredService<Consultas>());
 builder.Services.AddScoped<IFuenteDeRespuestas, FuentePedidos>();
 builder.Services.AddScoped<IFuenteDeRespuestas, FuenteProductos>();
 builder.Services.AddSingleton(configuracion.GetSection("Respuestas").Get<OpcionesRespuestas>() ?? new());

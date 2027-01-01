@@ -25,11 +25,11 @@ export const motivos: Record<Motivo, string> = {
   ExpresionSensible: 'El mensaje contiene una expresión delicada.',
 };
 
-// Los códigos del catálogo no llevan tilde. Uno que no esté aquí se muestra tal cual.
-const conTilde: Record<string, string> = {
-  devolucion: 'devolución', logistica: 'logística', administracion: 'administración', atencion: 'atención',
+// Los códigos del catálogo no llevan tilde, y «stock» incluye más que existencias. Uno que no esté aquí se muestra tal cual.
+const nombres: Record<string, string> = {
+  devolucion: 'devolución', logistica: 'logística', administracion: 'administración', atencion: 'atención', stock: 'ventas',
 };
-export const texto = (codigo: string) => conTilde[codigo] ?? codigo;
+export const texto = (codigo: string) => nombres[codigo] ?? codigo;
 
 const relativo = new Intl.RelativeTimeFormat('es', { numeric: 'auto', style: 'short' });
 const completo = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeStyle: 'short' });

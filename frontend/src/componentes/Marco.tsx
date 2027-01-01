@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { api } from '../api';
 import { filtros } from '../textos';
 
@@ -21,8 +21,8 @@ export function Marco({ persona, alSalir }: { persona: string; alSalir: () => vo
     <div className="marco">
       <nav className="menu" aria-label="Principal">
         <p className="marca"><img src="/icono.svg" alt="" width="28" height="28" />Gestor de solicitudes</p>
+        <Link className="boton claro" to="/">Menú principal</Link>
         <ul ref={menu}>
-          <li className="primero"><NavLink to="/">Inicio</NavLink></li>
           {filtros.map((f) => (
             <li key={f.ruta}>
               <NavLink to={`/${f.ruta}`} data-espera={f.estado === 'EnRevision' && !!total(f.estado)}>

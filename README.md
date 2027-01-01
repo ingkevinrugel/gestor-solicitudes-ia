@@ -17,9 +17,9 @@
 
 </div>
 
-![53-second tour: the home page shows the path of a message and how the system is built, a customer sends a request, the AI classifies it, logistics is notified, a person confirms a sensitive case and the weekly summary is shown](docs/demo/demo.en.gif)
+![Video tour: a customer asks about an order and receives the date; when there is no data, a person replies with the help of a suggestion, saves the reply, and the next customer gets it without waiting](docs/demo/demo.en.gif)
 
-Recorded from the running application with fictitious requests. The screens are in Spanish. [Watch in higher quality](docs/demo/demo.en.mp4). It predates the automatic answers to customers.
+Recorded from the running application with fictitious requests. The screens are in Spanish. [Watch in higher quality](docs/demo/demo.en.mp4)
 
 ## About the project
 
@@ -28,6 +28,8 @@ Companies receive requests through forms and email. Someone reads each one, work
 This project automates that work without giving the AI the final say: the model **proposes** a category and an urgency, and rules written in C# **decide** whether to accept them or send the request to a person.
 
 If the question has an answer, the customer gets it by email within a couple of minutes. The AI only **chooses** among prepared answers; it never writes them. The data, such as the status of an order or the stock, comes from the database. If there is no answer, the customer is told that a person will reply within 24 hours.
+
+**It improves with what people reply.** When a question resembles one already answered, the employee finds that reply ready as a suggestion. If they mark it as valid for other customers, the AI can send it by itself next time.
 
 The first use case is customer service at **Distribuidora Demo**, a [fictional company](docs/negocio.md) that sells supplies to other businesses. Another business can be added by changing the configuration, not the core. All companies, people and messages are fictitious.
 
@@ -52,6 +54,10 @@ The summary is a sentence too. Whatever is waiting for a person is in yellow.
 ![A request that was answered automatically: the customer's message, its classification and the email they received](docs/imagenes/respuesta.png)
 
 Each request shows the emails the customer has received and whether they have gone out.
+
+![A person's reply: the suggestion, the text and the option to use it with other customers](docs/imagenes/aprender.png)
+
+When replying, a checkbox decides whether the AI may send that text to other customers.
 
 ![Login screen](docs/imagenes/entrada.png)
 
@@ -84,6 +90,7 @@ Everything is designed to run locally, with no paid services.
 4. If it is not valid or there is any doubt, the request goes to human review.
 5. If it is valid, the AI chooses among the prepared answers. When one covers everything and the data exists, the customer receives it and the request is closed.
 6. Otherwise it is assigned to the person in charge, who replies from the application. Meanwhile, the customer gets the waiting notice.
+7. What that person replies is suggested in later, similar requests. With their approval, it becomes a prepared answer.
 
 A person reviews the request when:
 
@@ -108,7 +115,7 @@ Two free models, without a graphics card, on 20 requests that were not used to p
 | Sent to the wrong department without review | 1 | 1 |
 | Average time | 6.1 s | 8.3 s |
 
-Gemma then chose the right customer answer for 26 of 30 held-out messages. Of the four misses, three went to a person and one, a manipulation attempt, received the text about offers.
+Gemma then chose the right customer answer for 44 of 48 messages. Of the four misses, two went to a person and two received a public text that did not apply. Its suggestions for the employee were right in 11 of 12.
 
 The sample is small: it gives an indication, but does not guarantee the same accuracy with real data. [Details, errors and limits, in Spanish](docs/resultados-ia.md).
 
@@ -143,6 +150,8 @@ The core depends only on .NET. It does not know about the database, the AI provi
 |---|---|
 | Store first, classify later | An AI failure never loses a request |
 | The AI chooses the answer, it does not write it | It cannot invent a price, a date or a promise |
+| It learns from people by storing their replies, not by retraining the model | The change is immediate, visible in the settings and can be deleted |
+| A person approves anything sent automatically | A reply may contain data or terms meant for a single customer |
 | Rules in C#, not in n8n | They can be tested and versioned |
 | Rows physically ordered by an increasing number, not by a Guid | Avoids fragmentation as the table grows |
 | The API tracks which notifications are pending; n8n only sends them | If n8n or the email server is down, they wait in the database |
@@ -185,7 +194,7 @@ People sign in with a user and password; programs such as n8n use the key.
 | `GET /api/solicitudes` | List requests by state, page by page |
 | `POST /api/solicitudes/{id}/clasificar` | Ask the AI to classify it |
 | `POST /api/solicitudes/{id}/procesar` | Classify and then answer, assign or send to review. Repeating it changes nothing |
-| `POST /api/solicitudes/{id}/responder` | Reply to the customer and close |
+| `POST /api/solicitudes/{id}/responder` | Reply to the customer and close. With `guardar`, the AI may use that text with others |
 | `PUT /api/solicitudes/{id}/clasificacion` | Correct the classification, keeping the previous value |
 | `POST /api/solicitudes/{id}/asignar` and `/cerrar` | Assign and close |
 | `GET` and `PUT /api/catalogo` | View and change categories, urgencies, prepared answers, sensitive expressions and the guide for the AI. Two people editing at once cannot overwrite each other |
@@ -207,7 +216,7 @@ npm --prefix frontend install && npm --prefix frontend test        # screens
 
 The integration tests create a temporary database and delete it when they finish. They use `localhost\SQLEXPRESS` unless the `GESTOR_SQL` environment variable contains another connection string.
 
-The tests cover validation, state changes, human corrections, automatic answers, that an order is only disclosed to its owner, retries, cancellation, a second business, simultaneous duplicates, two people editing the same request, and the API from end to end. One test loads 100,000 requests and requires the list and the weekly report to answer in under a second each.
+The tests cover validation, state changes, human corrections, automatic answers, that an order is only disclosed to its owner, learning from people's replies, retries, cancellation, a second business, simultaneous duplicates, two people editing the same request, and the API from end to end. One test loads 100,000 requests and requires the list and the weekly report to answer in under a second each.
 
 To create the development database:
 

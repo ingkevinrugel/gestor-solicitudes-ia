@@ -12,7 +12,7 @@ const FORMULARIO = 'http://localhost:5678/form/solicitud';
 const pantallas: (Modulo & { ruta: string })[] = [
   {
     nombre: 'Solicitudes', ruta: '/revisar',
-    utilidad: 'Reúne todo lo que piden los clientes. Aquí decides lo que la IA no tiene claro y respondes lo que no pudo contestar sola.',
+    utilidad: 'Reúne todo lo que piden los clientes. Aquí decides lo que la IA no tiene claro y respondes lo que no pudo contestar sola, con sugerencias de casos parecidos.',
     flexibilidad: 'Una persona puede corregir cualquier decisión de la IA mientras la solicitud siga abierta. Queda anotado quién lo hizo.',
   },
   {
@@ -23,7 +23,7 @@ const pantallas: (Modulo & { ruta: string })[] = [
   {
     nombre: 'Configuración', ruta: '/configuracion',
     utilidad: 'Define las categorías, quién atiende cada una y las respuestas que puede enviar la IA.',
-    flexibilidad: 'Sirve para otro negocio sin programar. Los cambios se aplican a las siguientes solicitudes.',
+    flexibilidad: 'Sirve para otro negocio sin programar, y crece con las respuestas que guarda el equipo. Los cambios se aplican a las siguientes solicitudes.',
   },
 ];
 

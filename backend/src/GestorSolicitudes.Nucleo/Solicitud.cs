@@ -81,6 +81,9 @@ public sealed class Solicitud
     public MotivoRevision? MotivoRevision { get; private set; }
     public string? Responsable { get; private set; }
 
+    /// <summary>Lo que una persona contestó a otro cliente en un caso parecido. Solo la ve quien atiende la solicitud.</summary>
+    public string? Sugerencia { get; private set; }
+
     /// <summary>Alguien tiene que atenderla y todavía no se le ha avisado.</summary>
     public bool AvisoPendiente { get; private set; }
 
@@ -167,6 +170,8 @@ public sealed class Solicitud
     }
 
     public void AvisarDeEspera(string texto, DateTimeOffset fecha) => Agregar(TipoMensaje.Espera, texto, null, fecha);
+
+    public void Sugerir(string texto) => Sugerencia = texto;
 
     /// <summary>Una persona contesta, y con eso la solicitud queda cerrada.</summary>
     public void Responder(string? texto, string persona, DateTimeOffset fecha)

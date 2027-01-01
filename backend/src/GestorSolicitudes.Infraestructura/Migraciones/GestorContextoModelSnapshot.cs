@@ -263,6 +263,10 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Secuencia"));
 
+                    b.Property<string>("Sugerencia")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<string>("Urgencia")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -425,6 +429,9 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
 
                             b1.HasIndex(new[] { "Id" }, "IX_MensajesCliente_Pendientes")
                                 .HasFilter("[EnviadoEn] IS NULL");
+
+                            b1.HasIndex(new[] { "Id" }, "IX_MensajesCliente_Persona")
+                                .HasFilter("[Tipo] = 'Persona'");
 
                             b1.ToTable("MensajesCliente", (string)null);
 

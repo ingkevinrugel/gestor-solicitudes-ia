@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using GestorSolicitudes.Nucleo;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace GestorSolicitudes.Infraestructura;
 
@@ -68,10 +69,7 @@ public sealed class RepositorioCatalogo(GestorContexto contexto)
     /// <param name="version">La del catálogo que se editó. Sin ella no se comprueba si otra persona lo cambió.</param>
     public async Task ReemplazarAsync(Catalogo catalogo, string? version = null, CancellationToken cancelacion = default)
     {
-        await using var transaccion = await contexto.Database.BeginTransactionAsync(cancelacion);
-        // Quien llegue a la vez espera aquí, y después ve los cambios del primero.
-        await contexto.Database.ExecuteSqlAsync(
-            $"EXEC sp_getapplock @Resource = 'catalogo', @LockMode = 'Exclusive', @LockOwner = 'Transaction'", cancelacion);
+        await using var transaccion = await EsperarTurnoAsync(cancelacion);
         if (version is not null && version != Version(await CargarAsync(cancelacion)))
             throw new ConflictoDeEdicionException("Otra persona cambió la configuración mientras la editabas.");
 
@@ -93,5 +91,26 @@ public sealed class RepositorioCatalogo(GestorContexto contexto)
         }));
         await contexto.SaveChangesAsync(cancelacion);
         await transaccion.CommitAsync(cancelacion);
+    }
+
+    /// <summary>Añade una respuesta a las que puede elegir la IA.</summary>
+    /// <param name="guardar">Guarda la respuesta y los demás cambios pendientes: se guarda todo o nada.</param>
+    public async Task AgregarAsync(RespuestaPreparada nueva, Func<Task> guardar, CancellationToken cancelacion = default)
+    {
+        await using var transaccion = await EsperarTurnoAsync(cancelacion);
+        var c = await CargarAsync(cancelacion);
+        _ = new Catalogo(c.Categorias, c.Urgencias, c.ExpresionesDeRevision, c.Guia, [.. c.Respuestas, nueva]); // Comprueba la nueva.
+        contexto.Add(new RespuestaGuardada { Codigo = nueva.Codigo, Cuando = nueva.Cuando, Texto = nueva.Texto, Orden = c.Respuestas.Count });
+        await guardar();
+        await transaccion.CommitAsync(cancelacion);
+    }
+
+    /// <summary>Quien llegue a la vez espera aquí, y después ve los cambios del primero.</summary>
+    private async Task<IDbContextTransaction> EsperarTurnoAsync(CancellationToken cancelacion)
+    {
+        var transaccion = await contexto.Database.BeginTransactionAsync(cancelacion);
+        await contexto.Database.ExecuteSqlAsync(
+            $"EXEC sp_getapplock @Resource = 'catalogo', @LockMode = 'Exclusive', @LockOwner = 'Transaction'", cancelacion);
+        return transaccion;
     }
 }

@@ -91,6 +91,8 @@ public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : 
         tabla.Property(s => s.Urgencia).HasMaxLength(Catalogo.LongitudMaximaCodigo);
         tabla.Property(s => s.Responsable).HasMaxLength(Catalogo.LongitudMaximaResponsable);
 
+        tabla.Property(s => s.Sugerencia).HasMaxLength(Solicitud.LongitudMaximaRespuesta);
+
         tabla.HasIndex(s => new { s.Canal, s.IdExterno }).IsUnique();
         tabla.HasIndex(s => new { s.Huella, s.RecibidaEn });
         tabla.HasIndex(nameof(Solicitud.Estado), "Secuencia");
@@ -119,6 +121,7 @@ public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : 
             mensaje.Property(m => m.Autor).HasMaxLength(Solicitud.LongitudMaximaDato);
             // Solo contiene los que faltan por salir, igual que el índice de los avisos.
             mensaje.HasIndex(["Id"], "IX_MensajesCliente_Pendientes").HasFilter("[EnviadoEn] IS NULL");
+            mensaje.HasIndex(["Id"], "IX_MensajesCliente_Persona").HasFilter("[Tipo] = 'Persona'");
         });
 
         tabla.OwnsMany(s => s.Intentos, intento =>

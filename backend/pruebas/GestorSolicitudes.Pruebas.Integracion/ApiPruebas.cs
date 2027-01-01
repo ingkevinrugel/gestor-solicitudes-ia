@@ -229,6 +229,10 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
     {
         public Task<string?> ElegirAsync(string mensaje, IReadOnlyList<Opcion> opciones, CancellationToken cancelacion) =>
             Task.FromResult(opciones.Any(o => o.Codigo == codigo) ? codigo : null);
+
+        public Task<RespuestaAnterior?> ElegirParecidaAsync(
+            string mensaje, IReadOnlyList<RespuestaAnterior> anteriores, CancellationToken cancelacion) =>
+            Task.FromResult(anteriores.FirstOrDefault(a => a.Pregunta == mensaje));
     }
 
     private static async Task<JsonElement[]> Correos(HttpClient cliente, string correo) =>
@@ -277,6 +281,52 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
         Assert.Equal("Marta Ruiz", ultimo.GetProperty("autor").GetString());
         Assert.Equal(["Espera", "Persona"], (await Correos(navegador, "espera@ejemplo.test")).Select(c => c.GetProperty("tipo").GetString()));
         await Leer(await navegador.PostAsJsonAsync($"{ruta}/responder", new { texto = "Otra vez" }), HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task La_siguiente_pregunta_parecida_llega_con_la_ultima_respuesta_de_una_persona()
+    {
+        await using var api = Crear(bd, new IaFija(new("otra", "media", false)), elector: new ElectorFijo(null));
+        var cliente = Cliente(api);
+        async Task<JsonElement> Atender(string quien, string? texto)
+        {
+            var ruta = $"/api/solicitudes/{await Guardar(cliente, new { canal = "api", idExterno = quien, contacto = $"{quien}@ejemplo.test", mensaje = "¿Cuánto mide el cable?" })}";
+            var solicitud = await Leer(await cliente.PostAsync($"{ruta}/procesar", null));
+            if (texto is not null) await Leer(await cliente.PostAsJsonAsync($"{ruta}/responder", new { texto, persona = "Marta" }));
+            return solicitud;
+        }
+
+        Assert.Equal(JsonValueKind.Null, (await Atender("cable1", "Dos metros.")).GetProperty("sugerencia").ValueKind);
+        Assert.Equal("Dos metros.", (await Atender("cable2", "Perdona, un metro.")).GetProperty("sugerencia").GetString());
+        var tercera = await Atender("cable3", null);
+        Assert.Equal("Perdona, un metro.", tercera.GetProperty("sugerencia").GetString());
+        Assert.Equal("Asignada", tercera.GetProperty("estado").GetString());
+        Assert.Equal("Espera", Assert.Single(await Correos(cliente, "cable3@ejemplo.test")).GetProperty("tipo").GetString());
+    }
+
+    [Fact]
+    public async Task Lo_que_contesta_una_persona_se_puede_usar_despues_con_otros()
+    {
+        await using var api = Crear(bd, new IaFija(new("stock", "media", false)), elector: new ElectorFijo("descuento por cantidad"));
+        var cliente = Cliente(api);
+        async Task<string> Procesada(string quien)
+        {
+            var ruta = $"/api/solicitudes/{await Guardar(cliente, new { canal = "api", idExterno = quien, contacto = $"{quien}@ejemplo.test", mensaje = "¿Y si compro mucho?" })}";
+            await Leer(await cliente.PostAsync($"{ruta}/procesar", null));
+            return ruta;
+        }
+        async Task<string?> Estado(string ruta) => (await Leer(await cliente.GetAsync(ruta))).GetProperty("estado").GetString();
+        object Con(string codigo) => new { texto = "Ana, un 10 %.", persona = "Marta", guardar = new { codigo, cuando = "pregunta por cantidad", texto = "Hacemos un 10 %." } };
+
+        var primera = await Procesada("aprende1");
+        await Leer(await cliente.PostAsJsonAsync($"{primera}/responder", Con("horario")), HttpStatusCode.BadRequest); // Ese nombre ya existe.
+        Assert.Equal("Asignada", await Estado(primera));
+
+        await Leer(await cliente.PostAsJsonAsync($"{primera}/responder", Con("descuento por cantidad")));
+        Assert.Equal("Cerrada", await Estado(await Procesada("aprende2")));
+        var recibido = Assert.Single(await Correos(cliente, "aprende2@ejemplo.test")).GetProperty("texto").GetString();
+        Assert.Contains("Hacemos un 10 %.", recibido);
+        Assert.DoesNotContain("Ana", recibido);
     }
 
     [Fact]

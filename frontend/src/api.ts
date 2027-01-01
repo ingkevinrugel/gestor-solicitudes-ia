@@ -30,6 +30,8 @@ export interface Solicitud extends Comun {
   mensajes: Mensaje[];
   /** Falso si el cliente no dejó un correo al que escribir. */
   admiteRespuesta: boolean;
+  /** Lo que se contestó a otro cliente en un caso parecido. */
+  sugerencia: string | null;
 }
 
 /** Correo al cliente. «autor» es la respuesta que eligió la IA o la persona que lo escribió. */
@@ -43,12 +45,13 @@ export interface Mensaje {
 }
 
 export interface Pagina { solicitudes: Resumen[]; siguiente: number | null }
+export interface RespuestaPreparada { codigo: string; cuando: string; texto: string }
 export interface Catalogo {
   categorias: { codigo: string; responsable: string; exigeRevision: boolean }[];
   urgencias: string[];
   expresionesDeRevision: string[];
   guia: string;
-  respuestas: { codigo: string; cuando: string; texto: string }[];
+  respuestas: RespuestaPreparada[];
   /** Se devuelve al guardar, para no pisar los cambios de otra persona. */
   version: string;
 }
@@ -105,10 +108,11 @@ export const api = {
   catalogo: () => pedir<Catalogo>('catalogo'),
   guardarCatalogo: (catalogo: Catalogo) => pedir<Catalogo>('catalogo', 'PUT', catalogo),
   informe: (dia: string | null) => pedir<Informe>(`informes/semanal?${dia ? `dia=${encodeURIComponent(dia)}` : 'actual=true'}`),
-  clasificar: (id: string) => pedir<Solicitud>(`solicitudes/${id}/clasificar`, 'POST'),
+  procesar: (id: string) => pedir<Solicitud>(`solicitudes/${id}/procesar`, 'POST'),
   corregir: (id: string, categoria: string, urgencia: string) =>
     pedir<Solicitud>(`solicitudes/${id}/clasificacion`, 'PUT', { categoria, urgencia }),
   asignar: (id: string) => pedir<Solicitud>(`solicitudes/${id}/asignar`, 'POST'),
-  responder: (id: string, texto: string) => pedir<Solicitud>(`solicitudes/${id}/responder`, 'POST', { texto }),
+  /** Con «guardar», la IA podrá enviar ese texto a otros clientes. */
+  responder: (id: string, texto: string, guardar?: RespuestaPreparada) => pedir<Solicitud>(`solicitudes/${id}/responder`, 'POST', { texto, guardar }),
   cerrar: (id: string) => pedir<Solicitud>(`solicitudes/${id}/cerrar`, 'POST'),
 };

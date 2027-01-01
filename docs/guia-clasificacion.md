@@ -7,7 +7,7 @@ Rellena en `datos/solicitudes-prueba.csv` las columnas `categoria`, `urgencia`, 
 | `retraso` | Un pedido hecho no ha llegado o no llegará a tiempo |
 | `devolucion` | Producto equivocado, dañado o que se quiere devolver |
 | `factura` | Facturas, cobros, pagos o datos fiscales |
-| `stock` | Disponibilidad o cantidad antes de comprar |
+| `stock` | Disponibilidad o cantidad antes de comprar. En pantalla y en los correos se llama «ventas» |
 | `otra` | Nada de lo anterior |
 
 | Urgencia | Cuándo |

@@ -27,8 +27,11 @@ public sealed record InformeSemanal(
 public sealed record RespuestaPendiente(long Id, string Correo, TipoMensaje Tipo, string Texto);
 
 /// <summary>Lecturas que SQL Server resuelve sin cargar las solicitudes completas en memoria.</summary>
-public sealed class Consultas(GestorContexto contexto)
+public sealed class Consultas(GestorContexto contexto) : IHistorialDeRespuestas
 {
+    /// <summary>Todas van en las instrucciones del modelo.</summary>
+    private const int RespuestasRecientes = 20;
+
     public const int LimiteMaximo = 200;
     private const int LongitudExtracto = 200;
 
@@ -79,6 +82,14 @@ public sealed class Consultas(GestorContexto contexto)
             .OrderBy(x => x.Mensaje.Id)
             .Take(Math.Clamp(limite, 1, LimiteMaximo))
             .Select(x => new RespuestaPendiente(x.Mensaje.Id, x.Contacto, x.Mensaje.Tipo, x.Mensaje.Texto))
+            .ToListAsync(cancelacion);
+
+    public async Task<IReadOnlyList<RespuestaAnterior>> RecientesAsync(CancellationToken cancelacion) =>
+        await contexto.Solicitudes.AsNoTracking()
+            .SelectMany(s => s.Mensajes.Where(m => m.Tipo == TipoMensaje.Persona), (s, m) => new { s.Mensaje, m.Id, m.Texto })
+            .OrderByDescending(x => x.Id)
+            .Take(RespuestasRecientes)
+            .Select(x => new RespuestaAnterior(x.Mensaje, x.Texto))
             .ToListAsync(cancelacion);
 
     /// <summary>Incluye los estados sin ninguna solicitud.</summary>

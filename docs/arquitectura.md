@@ -54,6 +54,15 @@ Después de clasificar, una segunda consulta al modelo elige una respuesta de un
 
 La solicitud se cierra sola si hay respuesta. En cualquier otro caso el cliente recibe el aviso de espera y la atiende una persona: sin respuesta elegida, sin dato, con la IA apagada, en revisión o con la urgencia más alta. Si el contacto no es un correo, no se escribe a nadie.
 
+**Aprende de las personas en dos niveles.** El modelo no se reentrena: cambia lo que recibe con cada mensaje.
+
+| Nivel | Cómo funciona | Quién lo ve |
+|---|---|---|
+| Sugerencia | La IA busca un caso parecido entre las 20 últimas respuestas de personas | Solo el empleado, que la revisa |
+| Respuesta guardada | Al contestar, el empleado marca que sirve para otros clientes y ajusta el texto | El cliente, sin esperar |
+
+Nada que haya escrito una persona para un cliente llega a otro sin que alguien lo apruebe. La respuesta al cliente y la que se guarda van en la misma transacción.
+
 **El estado de un pedido solo se cuenta a su dueño.** El número del mensaje debe coincidir con un pedido del correo que escribe, y la respuesta va a ese correo. Quien pregunte por un pedido ajeno recibe el aviso de espera, sin saber si el pedido existe. Los pedidos con retraso, los entregados y los mensajes con varios números pasan a una persona.
 
 Los productos y los pedidos son tablas de ejemplo. En una empresa real se sustituyen por su programa de ventas.
@@ -96,7 +105,8 @@ Los productos y los pedidos son tablas de ejemplo. En una empresa real se sustit
 |---|---|
 | Se acumulan solicitudes sin clasificar | Procesarlas desde una cola con varios procesos en paralelo |
 | El modelo local no da abasto | Servidor con GPU u otro proveedor mediante `IClasificador` |
-| Hay más de 100 productos | Buscar antes los parecidos al mensaje, porque ahora van todos en las instrucciones del modelo |
+| Hay más de 100 productos, o decenas de respuestas guardadas | Buscar antes las parecidas al mensaje, porque ahora van todas en las instrucciones del modelo |
+| Las sugerencias necesitan más que las 20 últimas respuestas | Búsqueda por significado, con vectores |
 | La base se acerca al límite de Express | Otra edición de SQL Server y archivo de solicitudes antiguas |
 | Los informes frenan el trabajo diario | Tablas de resumen o una réplica de lectura |
 | Varias empresas usan el sistema | Separar los datos por empresa, antes de cargar la segunda |

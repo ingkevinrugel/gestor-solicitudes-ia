@@ -27,6 +27,7 @@ Debe servir además como núcleo de sistemas mayores: otro negocio se añade con
 | R11 | Contestar al cliente sin intervención cuando una respuesta preparada o un dato de la empresa contesta a todo lo que pide. |
 | R12 | En los demás casos, avisar al cliente de que una persona le contestará en 24 horas. |
 | R13 | Contar el estado de un pedido solo a la dirección de correo de ese pedido. |
+| R14 | Sugerir al empleado lo que se contestó a una pregunta parecida, y permitirle guardar su respuesta para otros clientes. |
 
 ## Reglas para la IA
 

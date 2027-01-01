@@ -17,9 +17,9 @@
 
 </div>
 
-![Recorrido de 53 segundos: la portada muestra el camino de un mensaje y la estructura del sistema, un cliente envía una solicitud, la IA la clasifica, logística recibe el aviso, una persona confirma un caso delicado y se ve el resumen de la semana](docs/demo/demo.es.gif)
+![Recorrido en vídeo: un cliente pregunta por su pedido y recibe la fecha; cuando falta el dato, una persona contesta con ayuda de una sugerencia, guarda la respuesta y el siguiente cliente la recibe sin esperar](docs/demo/demo.es.gif)
 
-Grabado con la aplicación en marcha y solicitudes ficticias. [Ver el vídeo con más calidad](docs/demo/demo.es.mp4). Es anterior a las respuestas automáticas al cliente.
+Grabado con la aplicación en marcha y solicitudes ficticias. [Ver el vídeo con más calidad](docs/demo/demo.es.mp4)
 
 ## Sobre el proyecto
 
@@ -28,6 +28,8 @@ Las empresas reciben solicitudes por formulario y correo. Alguien lee cada una, 
 Este proyecto automatiza ese trabajo sin dejar la última palabra a la IA: el modelo **propone** una categoría y una urgencia, y unas reglas escritas en C# **deciden** si se aceptan o si la solicitud pasa a una persona.
 
 Si la pregunta tiene respuesta, el cliente la recibe por correo en un par de minutos. La IA solo **elige** entre respuestas preparadas: nunca las escribe. Los datos, como el estado de un pedido o las existencias, salen de la base de datos. Si no hay respuesta, el cliente recibe el aviso de que una persona le contestará en 24 horas.
+
+**Mejora con lo que contestan las personas.** Cuando llega una pregunta parecida a otra ya contestada, el empleado la encuentra escrita como sugerencia. Si marca que sirve para otros clientes, la IA puede enviarla sola la próxima vez.
 
 El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una [empresa ficticia](docs/negocio.md) que vende suministros a otros negocios. Para añadir otro negocio se cambia la configuración, no el núcleo. Todas las empresas, personas y mensajes son ficticios.
 
@@ -52,6 +54,10 @@ El resumen también es una frase. En amarillo, lo que espera a una persona.
 ![Solicitud que se contestó sola: el mensaje del cliente, su clasificación y el correo que recibió](docs/imagenes/respuesta.png)
 
 Cada solicitud muestra los correos que ha recibido el cliente y si ya han salido.
+
+![Respuesta de una persona: la sugerencia, el texto y la opción de usarlo también con otros clientes](docs/imagenes/aprender.png)
+
+Al contestar, una casilla decide si la IA podrá enviar ese texto a otros clientes.
 
 ![Entrada a la aplicación](docs/imagenes/entrada.png)
 
@@ -84,6 +90,7 @@ Todo está pensado para funcionar en local y sin servicios de pago.
 4. Si no es válida o hay dudas, la solicitud pasa a revisión humana.
 5. Si es válida, la IA elige entre las respuestas preparadas. Cuando una contesta a todo y hay un dato, el cliente la recibe y la solicitud se cierra.
 6. Si no, se asigna a su responsable, que contesta desde la aplicación. Mientras, el cliente recibe el aviso de espera.
+7. Lo que contesta esa persona se sugiere en las siguientes solicitudes parecidas. Con su permiso, pasa a ser una respuesta preparada.
 
 Una persona revisa la solicitud cuando:
 
@@ -108,7 +115,7 @@ Dos modelos gratuitos, sin tarjeta gráfica, con 20 solicitudes que no se usaron
 | Enviadas al departamento equivocado sin revisión | 1 | 1 |
 | Tiempo medio | 6,1 s | 8,3 s |
 
-Después, Gemma eligió bien la respuesta al cliente en 26 de 30 mensajes reservados. De los cuatro fallos, tres pasaron a una persona y uno, un intento de manipulación, recibió el texto de ofertas.
+Después, Gemma eligió bien la respuesta al cliente en 44 de 48 mensajes. De los cuatro fallos, dos pasaron a una persona y dos recibieron un texto público que no tocaba. Las sugerencias para el empleado fueron correctas en 11 de 12.
 
 Son pocas solicitudes: orientan, pero no garantizan el mismo acierto con datos reales. [Detalle, fallos y límites](docs/resultados-ia.md).
 
@@ -143,6 +150,8 @@ El núcleo solo depende de .NET. No conoce la base de datos, el proveedor de IA 
 |---|---|
 | Guardar primero y clasificar después | Un fallo de la IA nunca pierde una solicitud |
 | La IA elige la respuesta, no la escribe | No puede inventar un precio, una fecha ni una promesa |
+| Aprende de las personas guardando sus respuestas, no reentrenando el modelo | El cambio es inmediato, se ve en Configuración y se puede borrar |
+| Una persona aprueba lo que se envía solo | Una respuesta puede llevar datos o condiciones de un único cliente |
 | Reglas en C#, no en n8n | Se pueden probar y versionar |
 | Filas ordenadas físicamente por un número creciente, no por un Guid | Evita que la tabla se fragmente al crecer |
 | La API sabe qué avisos faltan; n8n solo los envía | Si n8n o el correo caen, los avisos esperan en la base de datos |
@@ -185,7 +194,7 @@ Las personas entran con usuario y contraseña; los programas, como n8n, con la c
 | `GET /api/solicitudes` | Listar por estado, página a página |
 | `POST /api/solicitudes/{id}/clasificar` | Pedir la clasificación a la IA |
 | `POST /api/solicitudes/{id}/procesar` | Clasificar y, según el caso, contestar, asignar o pasar a revisión. Repetirlo no cambia nada |
-| `POST /api/solicitudes/{id}/responder` | Contestar al cliente y cerrar |
+| `POST /api/solicitudes/{id}/responder` | Contestar al cliente y cerrar. Con `guardar`, la IA podrá usar ese texto con otros |
 | `PUT /api/solicitudes/{id}/clasificacion` | Corregir la clasificación, conservando el valor anterior |
 | `POST /api/solicitudes/{id}/asignar` y `/cerrar` | Asignar y cerrar |
 | `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias, respuestas preparadas, expresiones delicadas y la guía para la IA. Si dos personas editan a la vez, no se pisan |
@@ -207,7 +216,7 @@ npm --prefix frontend install && npm --prefix frontend test        # pantallas
 
 Las pruebas de integración crean una base temporal y la borran al terminar. Usan `localhost\SQLEXPRESS`, salvo que la variable de entorno `GESTOR_SQL` contenga otra cadena de conexión.
 
-Las pruebas cubren la validación, los cambios de estado, las correcciones humanas, las respuestas automáticas, que un pedido solo se cuente a su dueño, los reintentos, la cancelación, un segundo negocio, los duplicados simultáneos, dos personas editando la misma solicitud y la API de principio a fin. Una prueba carga 100.000 solicitudes y exige que el listado y el informe semanal respondan en menos de un segundo cada uno.
+Las pruebas cubren la validación, los cambios de estado, las correcciones humanas, las respuestas automáticas, que un pedido solo se cuente a su dueño, lo que se aprende de las personas, los reintentos, la cancelación, un segundo negocio, los duplicados simultáneos, dos personas editando la misma solicitud y la API de principio a fin. Una prueba carga 100.000 solicitudes y exige que el listado y el informe semanal respondan en menos de un segundo cada uno.
 
 Para crear la base de desarrollo:
 

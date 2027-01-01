@@ -17,7 +17,7 @@
 
 </div>
 
-![40-second tour: a customer sends a request, the AI classifies it, logistics is notified, a person confirms a sensitive case and the weekly summary is shown](docs/demo/demo.en.gif)
+![53-second tour: the home page shows the path of a message and how the system is built, a customer sends a request, the AI classifies it, logistics is notified, a person confirms a sensitive case and the weekly summary is shown](docs/demo/demo.en.gif)
 
 Recorded from the running application with fictitious requests. The screens are in Spanish. [Watch in higher quality](docs/demo/demo.en.mp4)
 

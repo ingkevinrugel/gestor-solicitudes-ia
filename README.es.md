@@ -17,7 +17,7 @@
 
 </div>
 
-![Recorrido de 40 segundos: un cliente envía una solicitud, la IA la clasifica, logística recibe el aviso, una persona confirma un caso delicado y se ve el resumen de la semana](docs/demo/demo.es.gif)
+![Recorrido de 53 segundos: la portada muestra el camino de un mensaje y la estructura del sistema, un cliente envía una solicitud, la IA la clasifica, logística recibe el aviso, una persona confirma un caso delicado y se ve el resumen de la semana](docs/demo/demo.es.gif)
 
 Grabado con la aplicación en marcha y solicitudes ficticias. [Ver el vídeo con más calidad](docs/demo/demo.es.mp4)
 

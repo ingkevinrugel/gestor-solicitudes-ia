@@ -51,7 +51,8 @@ Assert-Exito 'arrancar n8n'
 Wait-N8n
 
 # Las credenciales entran por la entrada estándar y el archivo del contenedor se borra al terminar.
-$credenciales | docker compose exec -T -e N8N_LOG_LEVEL=warn n8n sh -c 'umask 077; cat > /tmp/c.json && n8n import:credentials --input=/tmp/c.json; r=$?; rm -f /tmp/c.json; exit $r'
+# PowerShell puede añadir una marca invisible al principio, según la consola: «sed» la quita.
+$credenciales | docker compose exec -T -e N8N_LOG_LEVEL=warn n8n sh -c 'umask 077; sed ''1s/^[^[]*//'' > /tmp/c.json && n8n import:credentials --input=/tmp/c.json; r=$?; rm -f /tmp/c.json; exit $r'
 Assert-Exito 'guardar las credenciales'
 
 docker compose exec -T -e N8N_LOG_LEVEL=warn n8n n8n import:workflow --separate --input=/flujos

@@ -31,6 +31,14 @@ El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una 
 
 ## Pantallas
 
+![Portada: una cinta amarilla muestra el recorrido de un mensaje hasta el departamento que lo atiende](docs/imagenes/portada.png)
+
+La portada es pública. Al elegir un mensaje, la cinta muestra qué pasa con él en cada paso.
+
+![Esquema interactivo: pantallas, automatización, API, núcleo, infraestructura, SQL Server y Ollama](docs/imagenes/estructura.png)
+
+Cada pieza del esquema explica qué hace, por qué está ahí y cómo se cambia.
+
 ![Revisión de una solicitud: la persona completa una frase con la categoría y la urgencia](docs/imagenes/revision.png)
 
 Revisar es completar una frase. La IA la trae rellena, la persona la corrige si hace falta y el cambio queda a su nombre.
@@ -146,7 +154,7 @@ npm install
 npm run dev
 ```
 
-La aplicación queda en <http://localhost:5180>. Para probar la API directamente:
+La aplicación queda en <http://localhost:5180>. Se abre en una portada pública que explica para qué sirve cada módulo y cómo está construido. Para ver las solicitudes hay que entrar. En desarrollo también enlaza con el formulario del cliente, el buzón de prueba, n8n y Swagger, e indica cuáles están encendidos. Para probar la API directamente:
 
 Abre <http://localhost:5100/swagger>, pulsa **Authorize** y escribe la clave.
 

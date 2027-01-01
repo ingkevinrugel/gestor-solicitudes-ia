@@ -22,6 +22,7 @@ export function Marco({ persona, alSalir }: { persona: string; alSalir: () => vo
       <nav className="menu" aria-label="Principal">
         <p className="marca"><img src="/icono.svg" alt="" width="28" height="28" />Gestor de solicitudes</p>
         <ul ref={menu}>
+          <li className="primero"><NavLink to="/">Inicio</NavLink></li>
           {filtros.map((f) => (
             <li key={f.ruta}>
               <NavLink to={`/${f.ruta}`} data-espera={f.estado === 'EnRevision' && !!total(f.estado)}>

@@ -6,11 +6,22 @@ import { Marco } from './componentes/Marco';
 import { Bandeja } from './paginas/Bandeja';
 import { Configuracion, type Borrador } from './paginas/Configuracion';
 import { Entrada } from './paginas/Entrada';
+import { Portada } from './paginas/Portada';
 import { Resumen } from './paginas/Resumen';
 
 const sinSesion = (error: unknown) => error instanceof ErrorApi && error.codigo === 401;
 
 export function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Portada />} />
+      <Route path="*" element={<ConSesion />} />
+    </Routes>
+  );
+}
+
+/** Todo lo que no es la portada exige haber entrado. */
+function ConSesion() {
   const cliente = useQueryClient();
   const [borrador, setBorrador] = useState<Borrador | null>(null);
   const sesion = useQuery({
@@ -51,7 +62,7 @@ export function App() {
         <Route path="/configuracion" element={<Configuracion borrador={borrador} alEditar={setBorrador} />} />
         <Route path="/:filtro/:id?" element={<Bandeja />} />
       </Route>
-      <Route path="*" element={<Navigate to="/revisar" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

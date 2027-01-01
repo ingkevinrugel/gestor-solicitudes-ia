@@ -66,7 +66,7 @@ npm --prefix frontend run dev          # en otra terminal
 powershell -ExecutionPolicy Bypass -File automatizacion\preparar.ps1   # con Docker abierto
 ```
 
-La aplicación queda en <http://localhost:5180>, con usuario `admin` y contraseña `admin`. La API crea la base de datos al arrancar. Abre <http://localhost:5100/swagger>; `http://localhost:5100/salud` debe responder `Healthy`. Para probar n8n, envía una solicitud en <http://localhost:5678/form/solicitud> y mira el aviso en <http://localhost:8025>: llega en uno o dos minutos.
+La aplicación queda en <http://localhost:5180>, con usuario `admin` y contraseña `admin`. La portada enlaza con todo lo demás e indica qué está encendido. La API crea la base de datos al arrancar. Abre <http://localhost:5100/swagger>; `http://localhost:5100/salud` debe responder `Healthy`. Para probar n8n, envía una solicitud en <http://localhost:5678/form/solicitud> y mira el aviso en <http://localhost:8025>: llega en uno o dos minutos.
 
 ## Lo que no está en GitHub
 

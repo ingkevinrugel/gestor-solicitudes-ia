@@ -17,7 +17,7 @@ test('entrar muestra la bandeja y salir vuelve a la entrada', async () => {
     return Response.json(ruta.endsWith('totales') ? { EnRevision: 0 } : { solicitudes: [], siguiente: null });
   });
   render(
-    <QueryClientProvider client={new QueryClient()}><MemoryRouter><App /></MemoryRouter></QueryClientProvider>,
+    <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/revisar']}><App /></MemoryRouter></QueryClientProvider>,
   );
 
   fireEvent.change(await screen.findByLabelText('Usuario'), { target: { value: 'marta' } });

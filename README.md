@@ -31,6 +31,14 @@ The first use case is customer service at **Distribuidora Demo**, a [fictional c
 
 ## Screens
 
+![Home page: a yellow tape shows a message travelling to the department that handles it](docs/imagenes/portada.png)
+
+The home page is public. Choose a message and the tape shows what happens to it at each step.
+
+![Interactive diagram: screens, automation, API, core, infrastructure, SQL Server and Ollama](docs/imagenes/estructura.png)
+
+Each piece of the diagram explains what it does, why it is there and how to change it.
+
 ![Reviewing a request: the person completes a sentence with the category and the urgency](docs/imagenes/revision.png)
 
 Reviewing means completing a sentence. The AI fills it in, the person corrects it if needed, and the change is recorded under their name.
@@ -146,7 +154,7 @@ npm install
 npm run dev
 ```
 
-The application runs at <http://localhost:5180>. To try the API directly:
+The application runs at <http://localhost:5180>. It opens on a public home page that explains what each module is for and how the system is built. Viewing requests requires signing in. In development it also links to the customer form, the test mailbox, n8n and Swagger, and shows which ones are running. To try the API directly:
 
 Open <http://localhost:5100/swagger>, select **Authorize** and enter the key.
 

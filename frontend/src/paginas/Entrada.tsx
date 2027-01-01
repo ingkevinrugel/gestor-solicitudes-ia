@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router';
 import { api, type Sesion } from '../api';
 
 export function Entrada({ alEntrar }: { alEntrar: (sesion: Sesion) => void }) {
@@ -28,6 +29,7 @@ export function Entrada({ alEntrar }: { alEntrar: (sesion: Sesion) => void }) {
         <label>Contraseña<input name="clave" type="password" autoComplete="current-password" required /></label>
         {entrada.isError && <p className="error" role="alert">{entrada.error.message}</p>}
         <button className="boton" disabled={entrada.isPending}>{entrada.isPending ? 'Entrando…' : 'Entrar'}</button>
+        <Link to="/">Volver al inicio</Link>
       </form>
     </main>
   );

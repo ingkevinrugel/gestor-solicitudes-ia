@@ -36,6 +36,25 @@ Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as Eleme
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+test('la portada se ve sin entrar, no pide datos y dice cómo encender lo que falta', async () => {
+  const pedidos: string[] = [];
+  vi.stubGlobal('fetch', async (direccion: string) => {
+    pedidos.push(direccion);
+    if (direccion.includes(':11434')) throw new TypeError('Failed to fetch');
+    return new Response();
+  });
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><App /></MemoryRouter></QueryClientProvider>);
+  expect((await screen.findByText('Apagado.')).parentElement!.textContent).toContain('Abre Ollama');
+  expect(await screen.findAllByText('Encendido')).toHaveLength(4);
+  expect(screen.getByRole('link', { name: 'Configuración' }).getAttribute('href')).toBe('/configuracion');
+  expect(pedidos.filter((p) => p.startsWith('/api'))).toEqual([]);
+
+  fireEvent.click(screen.getByRole('button', { name: /quemadura/ }));
+  expect(screen.getByText('Una persona')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Ollama' }));
+  expect(screen.getByRole('heading', { name: 'Ollama' })).toBeTruthy();
+});
+
 test('el resumen cuadra y permite volver a semanas anteriores', async () => {
   const pedidos = abrir('/resumen');
   await screen.findByText('9 siguen sin decidir');

@@ -13,6 +13,7 @@ namespace GestorSolicitudes.Pruebas.Integracion;
 public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>, IDisposable
 {
     private const string Clave = "clave-de-pruebas";
+    private const string ClaveDeMarta = "contraseña-de-pruebas";
     private static int _contador;
 
     private readonly WebApplicationFactory<Program> _api = Crear(bd);
@@ -24,6 +25,9 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
             web.UseSetting("ConnectionStrings:Gestor", bd.Conexion);
             web.UseSetting("Seguridad:Clave", Clave);
             web.UseSetting("Clasificacion:EsperaInicial", "00:00:00");
+            web.UseSetting("UsuarioInicial:Cuenta", "Marta");
+            web.UseSetting("UsuarioInicial:Nombre", "Marta Ruiz");
+            web.UseSetting("UsuarioInicial:Clave", ClaveDeMarta);
             web.UseSetting("Ollama:Modelo", ollama is null ? "" : "prueba");
             web.UseSetting("Ollama:Url", ollama ?? "http://localhost:1/");
             if (ia is not null)
@@ -58,6 +62,51 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
         Assert.Equal(HttpStatusCode.Unauthorized, (await _api.CreateClient().GetAsync("/api/solicitudes")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Cliente(_api, "otra").GetAsync("/api/catalogo")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _api.CreateClient().GetAsync("/salud")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Con_sesion_el_cambio_queda_a_nombre_de_quien_la_inicio()
+    {
+        var ruta = $"/api/solicitudes/{await Guardar(Cliente(_api))}/clasificacion";
+        var navegador = _api.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await navegador.GetAsync("/api/sesion")).StatusCode);
+
+        var inicio = await navegador.PostAsJsonAsync("/api/sesion", new { cuenta = " MARTA ", clave = ClaveDeMarta });
+        Assert.Equal("Marta Ruiz", (await Leer(inicio)).GetProperty("nombre").GetString());
+        var cookie = Assert.Single(inicio.Headers.GetValues("Set-Cookie"));
+        Assert.Contains("httponly", cookie);
+        Assert.Contains("samesite=strict", cookie);
+
+        var cambio = await Leer(await navegador.PutAsJsonAsync(ruta, new { categoria = "retraso", urgencia = "alta", persona = "Otra" }));
+        Assert.Equal("Marta Ruiz", cambio.GetProperty("cambios")[0].GetProperty("persona").GetString());
+
+        await navegador.DeleteAsync("/api/sesion");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await navegador.GetAsync("/api/solicitudes")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Las_credenciales_incorrectas_se_rechazan_y_los_intentos_se_limitan()
+    {
+        await using var api = Crear(bd);
+        var navegador = api.CreateClient();
+        Task<HttpResponseMessage> Probar(string cuenta) => navegador.PostAsJsonAsync("/api/sesion", new { cuenta, clave = "no es esta" });
+
+        var conocida = await Leer(await Probar("marta"), HttpStatusCode.Unauthorized);
+        var desconocida = await Leer(await Probar("nadie"), HttpStatusCode.Unauthorized);
+        Assert.Equal(conocida.GetProperty("detail").GetString(), desconocida.GetProperty("detail").GetString());
+
+        for (var i = 2; i < Api.Sesiones.IntentosPorMinuto; i++) await Probar("marta");
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Probar("marta")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Los_totales_incluyen_todos_los_estados()
+    {
+        var cliente = Cliente(_api);
+        await Guardar(cliente);
+        var totales = await Leer(await cliente.GetAsync("/api/solicitudes/totales"));
+        Assert.Equal(Enum.GetNames<EstadoSolicitud>().Order(), totales.EnumerateObject().Select(t => t.Name).Order());
+        Assert.True(totales.GetProperty("Recibida").GetInt32() > 0);
     }
 
     [Fact]

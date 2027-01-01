@@ -24,6 +24,14 @@ Este proyecto automatiza ese trabajo sin dejar la última palabra a la IA: el mo
 
 El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una [empresa ficticia](docs/negocio.md) que vende suministros a otros negocios. Para añadir otro negocio se cambia la configuración, no el núcleo. Todas las empresas, personas y mensajes son ficticios.
 
+## Pantallas
+
+![Revisión de una solicitud: la persona completa una frase con la categoría y la urgencia](docs/imagenes/revision.png)
+
+Revisar es completar una frase. La IA la trae rellena, la persona la corrige si hace falta y el cambio queda a su nombre.
+
+![Entrada a la aplicación](docs/imagenes/entrada.png)
+
 ## Estado
 
 | Parte | Tecnología | Estado |
@@ -34,7 +42,8 @@ El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una 
 | API: solicitudes, configuración e informe semanal, protegida con una clave | ASP.NET Core | ✅ Hecho |
 | Conexión con un modelo de IA local. Sin modelo configurado, todo pasa a revisión humana | Ollama | ✅ Hecho. [Resultados](docs/resultados-ia.md) |
 | Entrada, avisos e informe semanal | n8n | Previsto |
-| Pantalla de revisión | React | Previsto, después de la versión 1 |
+| Pantallas de bandeja y revisión, con inicio de sesión | React, TypeScript | ✅ Hecho |
+| Pantallas de resumen y configuración | React, TypeScript | Previsto |
 
 Todo está pensado para funcionar en local y sin servicios de pago.
 
@@ -103,16 +112,31 @@ El núcleo solo depende de .NET. No conoce la base de datos, el proveedor de IA 
 | Una sola API por capas | Fácil de desplegar y posible de dividir después |
 | Crecimiento documentado, no construido por adelantado | Cada cambio se hace cuando hay una necesidad real |
 
-## Ejecutar la API
+## Ejecutar la aplicación
 
 Requiere un SDK capaz de compilar .NET 10 y SQL Server en `localhost\SQLEXPRESS`. En desarrollo, la API crea su base de datos al arrancar.
 
 ```bash
 dotnet user-secrets set "Seguridad:Clave" "elige-una-clave-larga" -p backend/src/GestorSolicitudes.Api
+dotnet user-secrets set "UsuarioInicial:Cuenta" "ana" -p backend/src/GestorSolicitudes.Api
+dotnet user-secrets set "UsuarioInicial:Nombre" "Ana Pérez" -p backend/src/GestorSolicitudes.Api
+dotnet user-secrets set "UsuarioInicial:Clave" "al-menos-12-caracteres" -p backend/src/GestorSolicitudes.Api
 dotnet run --project backend/src/GestorSolicitudes.Api
 ```
 
+El usuario se crea al arrancar, solo si no hay ninguno. En otra terminal, con Node.js:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+La aplicación queda en <http://localhost:5180>. Para probar la API directamente:
+
 Abre <http://localhost:5100/swagger>, pulsa **Authorize** y escribe la clave.
+
+Las personas entran con usuario y contraseña; los programas, como n8n, con la clave.
 
 | Operación | Para qué sirve |
 |---|---|
@@ -133,6 +157,7 @@ git clone https://github.com/ingkevinrugel/gestor-solicitudes-ia.git
 cd gestor-solicitudes-ia
 dotnet test backend/pruebas/GestorSolicitudes.Pruebas               # núcleo, sin base de datos
 dotnet test backend/pruebas/GestorSolicitudes.Pruebas.Integracion   # con SQL Server
+npm --prefix frontend install && npm --prefix frontend test        # pantallas
 ```
 
 Las pruebas de integración crean una base temporal y la borran al terminar. Usan `localhost\SQLEXPRESS`, salvo que la variable de entorno `GESTOR_SQL` contenga otra cadena de conexión.
@@ -152,6 +177,7 @@ dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s ba
 | [`backend/src`](backend/src) | El núcleo, la capa de acceso a datos y la API |
 | [`backend/pruebas`](backend/pruebas) | Pruebas automáticas |
 | [`backend/herramientas`](backend/herramientas) | Programa que mide los aciertos de la IA |
+| [`frontend`](frontend) | Las pantallas |
 | [`datos`](datos) | 30 solicitudes ficticias para medir la IA |
 | [`docs`](docs) | [Negocio de ejemplo](docs/negocio.md), [especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md), [guía de clasificación](docs/guia-clasificacion.md), [resultados de la IA](docs/resultados-ia.md), [herramientas y motivos](docs/herramientas.md) y [preparar un equipo nuevo](docs/equipo-nuevo.md) |
 

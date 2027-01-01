@@ -53,6 +53,9 @@ Solo se crea una interfaz donde hay un cambio previsible. Lo demás se generaliz
 ## Seguridad
 
 - n8n se identifica ante la API con una clave, guardada fuera del repositorio.
+- Las personas entran con usuario y contraseña. De la contraseña solo se guarda un resumen, y hay un límite de 10 intentos por minuto.
+- La sesión va en una cookie que el código de la página no puede leer y que el navegador no envía desde otras webs.
+- Los cambios se guardan a nombre de quien inició la sesión, no del nombre que envíe la petición.
 - Los registros técnicos no incluyen el mensaje ni los datos de contacto.
 - Con datos reales habría que definir cuánto tiempo se conservan y quién accede.
 

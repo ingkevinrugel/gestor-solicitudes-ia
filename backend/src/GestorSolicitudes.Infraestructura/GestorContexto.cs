@@ -34,6 +34,14 @@ public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : 
             tabla.ToTable("GuiaClasificacion").HasKey(g => g.Id);
             tabla.Property(g => g.Texto).HasMaxLength(Catalogo.LongitudMaximaGuia);
         });
+        modelo.Entity<Usuario>(tabla =>
+        {
+            tabla.ToTable("Usuarios").HasKey(u => u.Id);
+            tabla.Property(u => u.Cuenta).HasMaxLength(Usuario.LongitudMaximaCuenta);
+            tabla.Property(u => u.Nombre).HasMaxLength(Usuario.LongitudMaximaNombre);
+            tabla.Property(u => u.HashClave).HasMaxLength(500);
+            tabla.HasIndex(u => u.Cuenta).IsUnique();
+        });
     }
 
     private static void Configurar(EntityTypeBuilder<Solicitud> tabla)

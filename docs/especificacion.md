@@ -57,4 +57,4 @@ Una persona clasifica las 30 solicitudes antes de ver ninguna respuesta de la IA
 
 ## Fuera de la versión 1
 
-Respuestas automáticas a clientes, archivos adjuntos, varias empresas en la misma instalación, gestión de usuarios y pantalla en React.
+Respuestas automáticas a clientes, archivos adjuntos, varias empresas en la misma instalación, y gestión de usuarios: solo se crea el primero.

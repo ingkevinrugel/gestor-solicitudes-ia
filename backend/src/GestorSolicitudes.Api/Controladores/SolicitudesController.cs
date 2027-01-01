@@ -28,6 +28,11 @@ public sealed class SolicitudesController(
         [FromServices] Consultas consultas, EstadoSolicitud? estado, long despuesDe = 0, int limite = 50, CancellationToken cancelacion = default) =>
         consultas.ListarAsync(estado, despuesDe, limite, cancelacion);
 
+    /// <summary>Cuántas solicitudes hay en cada estado.</summary>
+    [HttpGet("totales")]
+    public Task<IReadOnlyDictionary<EstadoSolicitud, int>> Totales([FromServices] Consultas consultas, CancellationToken cancelacion) =>
+        consultas.TotalesAsync(cancelacion);
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<DetalleSolicitud>> Ver(Guid id, CancellationToken cancelacion) =>
         await repositorio.BuscarAsync(id, cancelacion) is { } solicitud ? DetalleSolicitud.Desde(solicitud) : NotFound();
@@ -43,7 +48,7 @@ public sealed class SolicitudesController(
     public Task<ActionResult<DetalleSolicitud>> Corregir(Guid id, Correccion datos, CancellationToken cancelacion) =>
         CambiarAsync(id, (solicitud, catalogo) =>
         {
-            solicitud.Corregir(datos.Categoria ?? "", datos.Urgencia ?? "", datos.Persona ?? "", catalogo, reloj.GetUtcNow());
+            solicitud.Corregir(datos.Categoria ?? "", datos.Urgencia ?? "", Sesiones.Persona(User, datos.Persona), catalogo, reloj.GetUtcNow());
             return Task.CompletedTask;
         }, cancelacion);
 

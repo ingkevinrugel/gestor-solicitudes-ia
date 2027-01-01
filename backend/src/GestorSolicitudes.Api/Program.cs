@@ -43,9 +43,8 @@ builder.Services.AddExceptionHandler<TraductorDeErrores>();
 builder.Services.AddHealthChecks().AddCheck<SaludBaseDeDatos>("base-de-datos");
 builder.Services.AddOpenApi(documento => documento.AddDocumentTransformer<ClaveEnDocumentacion>());
 
-builder.Services.AddAuthentication(AutenticacionPorClave.Esquema)
-    .AddScheme<OpcionesClave, AutenticacionPorClave>(AutenticacionPorClave.Esquema, opciones => opciones.Clave = clave);
-// Todo exige la clave, salvo lo que se marque como público.
+builder.Services.AgregarSesiones(clave, soloHttps: builder.Environment.IsProduction());
+// Todo exige una sesión o la clave, salvo lo que se marque como público.
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
@@ -57,6 +56,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(pagina => pagina.SwaggerEndpoint("/openapi/v1.json", "Gestor de solicitudes"));
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 app.MapHealthChecks("/salud").AllowAnonymous();
@@ -74,6 +74,9 @@ await using (var ambito = app.Services.CreateAsyncScope())
             ?? throw new InvalidOperationException("Falta la configuración «CatalogoInicial».");
         await catalogos.ReemplazarAsync(inicial.ACatalogo());
     }
+
+    await ambito.ServiceProvider.GetRequiredService<Sesiones>()
+        .CrearInicialAsync(configuracion.GetSection("UsuarioInicial").Get<UsuarioInicial>());
 }
 
 await app.RunAsync();

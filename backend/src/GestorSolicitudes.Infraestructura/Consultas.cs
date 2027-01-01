@@ -47,6 +47,15 @@ public sealed class Consultas(GestorContexto contexto)
         return new Pagina([.. filas.Take(limite).Select(f => f.Resumen)], hayMas ? filas[limite - 1].Secuencia : null);
     }
 
+    /// <summary>Incluye los estados sin ninguna solicitud.</summary>
+    public async Task<IReadOnlyDictionary<EstadoSolicitud, int>> TotalesAsync(CancellationToken cancelacion = default)
+    {
+        var totales = await contexto.Solicitudes.GroupBy(s => s.Estado)
+            .Select(g => new { Estado = g.Key, Total = g.Count() })
+            .ToDictionaryAsync(g => g.Estado, g => g.Total, cancelacion);
+        return Enum.GetValues<EstadoSolicitud>().ToDictionary(e => e, e => totales.GetValueOrDefault(e));
+    }
+
     /// <param name="dia">Cualquier día de la semana que se quiere consultar.</param>
     public async Task<InformeSemanal> InformeAsync(DateOnly dia, TimeZoneInfo zona, CancellationToken cancelacion = default)
     {

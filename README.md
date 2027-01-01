@@ -24,6 +24,14 @@ This project automates that work without giving the AI the final say: the model 
 
 The first use case is customer service at **Distribuidora Demo**, a [fictional company](docs/negocio.md) that sells supplies to other businesses. Another business can be added by changing the configuration, not the core. All companies, people and messages are fictitious.
 
+## Screens
+
+![Reviewing a request: the person completes a sentence with the category and the urgency](docs/imagenes/revision.png)
+
+Reviewing means completing a sentence. The AI fills it in, the person corrects it if needed, and the change is recorded under their name.
+
+![Login screen](docs/imagenes/entrada.png)
+
 ## Status
 
 | Part | Technology | Status |
@@ -34,7 +42,8 @@ The first use case is customer service at **Distribuidora Demo**, a [fictional c
 | API: requests, settings and weekly report, protected by a key | ASP.NET Core | ✅ Done |
 | Connection to a local AI model. With no model configured, every request goes to human review | Ollama | ✅ Done. [Results, in Spanish](docs/resultados-ia.md) |
 | Intake, notifications and weekly report | n8n | Planned |
-| Review screen | React | Planned, after version 1 |
+| Inbox and review screens, with login | React, TypeScript | ✅ Done |
+| Summary and settings screens | React, TypeScript | Planned |
 
 Everything is designed to run locally, with no paid services.
 
@@ -103,16 +112,31 @@ The core depends only on .NET. It does not know about the database, the AI provi
 | A single layered API | Simple to deploy, and possible to split later |
 | Growth documented, not built in advance | Each change is made when there is a real need |
 
-## Run the API
+## Run the application
 
 Requires an SDK that can build .NET 10 and SQL Server at `localhost\SQLEXPRESS`. In development, the API creates its database on startup.
 
 ```bash
 dotnet user-secrets set "Seguridad:Clave" "choose-a-long-key" -p backend/src/GestorSolicitudes.Api
+dotnet user-secrets set "UsuarioInicial:Cuenta" "ana" -p backend/src/GestorSolicitudes.Api
+dotnet user-secrets set "UsuarioInicial:Nombre" "Ana Pérez" -p backend/src/GestorSolicitudes.Api
+dotnet user-secrets set "UsuarioInicial:Clave" "at-least-12-characters" -p backend/src/GestorSolicitudes.Api
 dotnet run --project backend/src/GestorSolicitudes.Api
 ```
 
+The user is created on startup, only if there are none. In another terminal, with Node.js:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The application runs at <http://localhost:5180>. To try the API directly:
+
 Open <http://localhost:5100/swagger>, select **Authorize** and enter the key.
+
+People sign in with a user and password; programs such as n8n use the key.
 
 | Operation | Purpose |
 |---|---|
@@ -133,6 +157,7 @@ git clone https://github.com/ingkevinrugel/gestor-solicitudes-ia.git
 cd gestor-solicitudes-ia
 dotnet test backend/pruebas/GestorSolicitudes.Pruebas               # core, no database
 dotnet test backend/pruebas/GestorSolicitudes.Pruebas.Integracion   # with SQL Server
+npm --prefix frontend install && npm --prefix frontend test        # screens
 ```
 
 The integration tests create a temporary database and delete it when they finish. They use `localhost\SQLEXPRESS` unless the `GESTOR_SQL` environment variable contains another connection string.
@@ -152,6 +177,7 @@ dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s ba
 | [`backend/src`](backend/src) | The core, the data access layer and the API |
 | [`backend/pruebas`](backend/pruebas) | Automated tests |
 | [`backend/herramientas`](backend/herramientas) | Program that measures the accuracy of the AI |
+| [`frontend`](frontend) | The screens |
 | [`datos`](datos) | 30 fictitious requests to measure the AI |
 | [`docs`](docs) | [Tools and why they were chosen](docs/tools.md). In Spanish: specification, architecture, classification guide, AI results and setting up a new machine |
 

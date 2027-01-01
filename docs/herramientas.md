@@ -14,6 +14,9 @@ Todo funciona en local y sin servicios de pago. Las versiones son las del equipo
 | SQL Server Express | 2025 | Guardar solicitudes, historial y configuración | Gratis, y el mismo motor que las ediciones de empresa |
 | Ollama | 0.40.26 | Ejecutar la IA en el propio equipo | Sin coste por uso, y los mensajes no salen del equipo |
 | Gemma 4 E4B (QAT) y Qwen 3.5 4B | 6,1 y 3,3 GB | Proponer categoría y urgencia | Funcionan sin tarjeta gráfica. Licencia Apache 2.0 |
+| React, TypeScript y Vite | 19, 7 y 8 | Pantallas | Componentes reutilizables y errores detectados al compilar |
+| TanStack Query | 5 | Pedir datos a la API y mantenerlos al día | Evita escribir a mano la carga, los reintentos y la actualización |
+| Vitest | 5 | Pruebas de las pantallas | Comparte la configuración de Vite |
 | xUnit | 2.9.3 | Pruebas automáticas | Estándar en .NET |
 | Swagger UI | 10.3.1 | Probar la API desde el navegador | Documentación que se genera sola |
 | Git y GitHub | | Historial y publicación del código | Cada cambio queda explicado |
@@ -22,7 +25,6 @@ Todo funciona en local y sin servicios de pago. Las versiones son las del equipo
 
 | Herramienta | Para qué | Por qué esta |
 |---|---|---|
-| React, TypeScript y Vite | Pantallas de bandeja, revisión, resumen y configuración | Componentes reutilizables y errores detectados al compilar |
 | n8n | Entrada de solicitudes, avisos e informe semanal | Conecta correo, formularios y horarios sin programar cada conexión |
 | Docker Desktop, con WSL | Ejecutar n8n | Aislado del resto del equipo y fácil de reproducir en otro |
 

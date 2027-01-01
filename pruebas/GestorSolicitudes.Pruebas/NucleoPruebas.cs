@@ -1,0 +1,19 @@
+using GestorSolicitudes.Nucleo;
+
+namespace GestorSolicitudes.Pruebas;
+
+public class NucleoPruebas
+{
+    [Fact]
+    public void El_nucleo_solo_depende_de_NET() =>
+        Assert.All(typeof(Solicitud).Assembly.GetReferencedAssemblies(), a => Assert.StartsWith("System.", a.Name));
+
+    [Fact]
+    public void El_catalogo_rechaza_configuraciones_incorrectas()
+    {
+        Assert.Throws<ArgumentException>(() => new Catalogo([], ["alta"]));
+        Assert.Throws<ArgumentException>(() => new Catalogo([new("a", "x"), new("A", "y")], ["alta"]));
+        Assert.Throws<ArgumentException>(() => new Catalogo([new("a", " ")], ["alta"]));
+        Assert.Throws<ArgumentException>(() => new Catalogo([new("a", "x")], ["alta"], [" "]));
+    }
+}

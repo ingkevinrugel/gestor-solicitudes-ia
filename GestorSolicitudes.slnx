@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/pruebas/">
+    <Project Path="pruebas/GestorSolicitudes.Pruebas/GestorSolicitudes.Pruebas.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/GestorSolicitudes.Nucleo/GestorSolicitudes.Nucleo.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,55 @@
+namespace GestorSolicitudes.Nucleo;
+
+/// <summary>Lo que propone la IA, sin validar.</summary>
+public sealed record Propuesta(string? Categoria, string? Urgencia, bool Ambigua);
+
+public enum MotivoRevision
+{
+    ClasificadorNoDisponible,
+    RespuestaNoValida,
+    MensajeAmbiguo,
+    CategoriaExigeRevision,
+    ExpresionSensible
+}
+
+/// <summary>Decisión del núcleo. Con motivo, la clasificación es solo una sugerencia para la persona.</summary>
+public sealed record Decision(string? Categoria, string? Urgencia, MotivoRevision? Motivo)
+{
+    public bool RequiereRevision => Motivo is not null;
+}
+
+public enum ResultadoIntento { Valido, RespuestaNoValida, NoDisponible }
+
+public sealed record IntentoClasificacion(
+    string Modelo, string VersionInstrucciones, DateTimeOffset Inicio, TimeSpan Duracion, ResultadoIntento Resultado);
+
+/// <summary>Punto de extensión: cada modelo o proveedor de IA lo implementa.</summary>
+public interface IClasificador
+{
+    string Modelo { get; }
+    string VersionInstrucciones { get; }
+
+    /// <exception cref="ClasificadorNoDisponibleException">El modelo no responde.</exception>
+    Task<Propuesta> ClasificarAsync(string mensaje, Catalogo catalogo, CancellationToken cancelacion);
+}
+
+public sealed class ClasificadorNoDisponibleException(string mensaje, Exception? causa = null) : Exception(mensaje, causa);
+
+/// <summary>Reglas que deciden si se acepta la propuesta de la IA o la revisa una persona.</summary>
+public static class Evaluador
+{
+    public static Decision Evaluar(string mensaje, Propuesta propuesta, Catalogo catalogo)
+    {
+        var categoria = catalogo.BuscarCategoria(propuesta.Categoria);
+        var urgencia = catalogo.BuscarUrgencia(propuesta.Urgencia);
+
+        MotivoRevision? motivo =
+            categoria is null || urgencia is null ? MotivoRevision.RespuestaNoValida
+            : catalogo.ExpresionesDeRevision.Any(e => Texto.ContieneExpresion(mensaje, e)) ? MotivoRevision.ExpresionSensible
+            : propuesta.Ambigua ? MotivoRevision.MensajeAmbiguo
+            : categoria.ExigeRevision ? MotivoRevision.CategoriaExigeRevision
+            : null;
+
+        return new Decision(categoria?.Codigo, urgencia, motivo);
+    }
+}

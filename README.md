@@ -4,20 +4,20 @@
 
 **English** · [Español](README.es.md)
 
-### Customer requests, classified and answered with the help of AI
+### Classifies customer requests, answers them by itself and learns from people
 
 **A reusable .NET core that classifies each request, answers the customer when the company has the data, and hands it to a person when it does not or when there is any doubt.**
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 [![Tests](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml)
 [![License](https://img.shields.io/badge/license-MIT-05323A)](LICENSE)
-![Status](https://img.shields.io/badge/status-in_development-F59E0B)
+[![Version](https://img.shields.io/badge/version-1.1.0-FFC91F)](CHANGELOG.md)
 
-[Status](#status) · [How it works](#how-it-works) · [Architecture](#architecture) · [Design decisions](#design-decisions) · [Run the API](#run-the-api) · [Run the tests](#run-the-tests)
+[What's new](#whats-new-in-version-11) · [Status](#status) · [How it works](#how-it-works) · [Architecture](#architecture) · [Design decisions](#design-decisions) · [Run the API](#run-the-api) · [Run the tests](#run-the-tests)
 
 </div>
 
-![Video tour: a customer asks about an order and receives the date; when there is no data, a person replies with the help of a suggestion, saves the reply, and the next customer gets it without waiting](docs/demo/demo.en.gif)
+![Video tour: a customer asks about an order and receives the date; when there is no data, a person replies with the help of a suggestion, teaches the reply to the AI, and the next customer gets it without waiting](docs/demo/demo.en.gif)
 
 Recorded from the running application with fictitious requests. The screens are in Spanish. [Watch in higher quality](docs/demo/demo.en.mp4)
 
@@ -32,6 +32,13 @@ If the question has an answer, the customer gets it by email within a couple of 
 **It improves with what people reply.** When a question resembles one already answered, the employee finds that reply ready as a suggestion. If they switch on "Enseñar a la IA" (teach the AI), the AI can send it by itself next time.
 
 The first use case is customer service at **Distribuidora Demo**, a [fictional company](docs/negocio.md) that sells supplies to other businesses. Another business can be added by changing the configuration, not the core. All companies, people and messages are fictitious.
+
+## What's new in version 1.1
+
+- **It answers by itself.** If the company has the data, the customer receives the answer by email. If not, they know a person will reply within 24 hours.
+- **It learns from the replies.** What a person replies is suggested in similar cases. With the "Enseñar a la IA" (teach the AI) switch, it is sent automatically next time.
+
+[All changes, by version](CHANGELOG.md)
 
 ## Screens
 
@@ -75,6 +82,7 @@ n8n sends the notifications. A request is marked as notified only once its email
 | API: requests, settings and weekly report, protected by a key | ASP.NET Core | ✅ Done |
 | Connection to a local AI model. With no model configured, every request goes to human review | Ollama | ✅ Done. [Results, in Spanish](docs/resultados-ia.md) |
 | Automatic answer to the customer, or a waiting notice if there is no data | C#, Ollama, n8n | ✅ Done |
+| Learning: suggestions, and replies a person teaches to the AI | C#, Ollama, React | ✅ Done |
 | Request form, email notifications and weekly report | n8n on Docker | ✅ Done. [How it works, in Spanish](docs/automatizacion.md) |
 | Intake by email | n8n | Planned |
 | Inbox and review screens, with login | React, TypeScript | ✅ Done |
@@ -121,7 +129,7 @@ The sample is small: it gives an indication, but does not guarantee the same acc
 
 ## Architecture
 
-Planned design for version 1:
+This is how version 1.1 is built. Intake by email is planned:
 
 ```mermaid
 flowchart LR

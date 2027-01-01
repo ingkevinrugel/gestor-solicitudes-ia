@@ -8,6 +8,8 @@ Distribuidora Demo, una empresa inventada, recibe solicitudes de clientes por fo
 
 Que cada solicitud quede guardada, clasificada y asignada a un responsable, o en la cola de revisión de una persona. Ninguna se pierde.
 
+La versión 1.1 añade dos objetivos: contestar sola cuando hay un dato (R11 a R13) y aprender de lo que contestan las personas (R14).
+
 Debe servir además como núcleo de sistemas mayores: otro negocio se añade con configuración, sin modificar el núcleo.
 
 ## Requisitos

@@ -4,20 +4,20 @@
 
 [English](README.md) · **Español**
 
-### Solicitudes de clientes, clasificadas y contestadas con ayuda de IA
+### Clasifica las solicitudes de clientes, las contesta sola y aprende de las personas
 
 **Un núcleo reutilizable en .NET que clasifica cada solicitud, contesta al cliente cuando la empresa tiene el dato y la pasa a una persona cuando no lo tiene o hay dudas.**
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 [![Pruebas](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-05323A)](LICENSE)
-![Estado](https://img.shields.io/badge/estado-en_desarrollo-F59E0B)
+[![Versión](https://img.shields.io/badge/versi%C3%B3n-1.1.0-FFC91F)](CHANGELOG.es.md)
 
-[Estado](#estado) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura) · [Decisiones](#decisiones) · [Ejecutar la API](#ejecutar-la-api) · [Ejecutar las pruebas](#ejecutar-las-pruebas)
+[Novedades](#novedades-de-la-versión-11) · [Estado](#estado) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura) · [Decisiones](#decisiones) · [Ejecutar la API](#ejecutar-la-api) · [Ejecutar las pruebas](#ejecutar-las-pruebas)
 
 </div>
 
-![Recorrido en vídeo: un cliente pregunta por su pedido y recibe la fecha; cuando falta el dato, una persona contesta con ayuda de una sugerencia, guarda la respuesta y el siguiente cliente la recibe sin esperar](docs/demo/demo.es.gif)
+![Recorrido en vídeo: un cliente pregunta por su pedido y recibe la fecha; cuando falta el dato, una persona contesta con ayuda de una sugerencia, enseña la respuesta a la IA y el siguiente cliente la recibe sin esperar](docs/demo/demo.es.gif)
 
 Grabado con la aplicación en marcha y solicitudes ficticias. [Ver el vídeo con más calidad](docs/demo/demo.es.mp4)
 
@@ -32,6 +32,13 @@ Si la pregunta tiene respuesta, el cliente la recibe por correo en un par de min
 **Mejora con lo que contestan las personas.** Cuando llega una pregunta parecida a otra ya contestada, el empleado la encuentra escrita como sugerencia. Si activa «Enseñar a la IA», la IA puede enviarla sola la próxima vez.
 
 El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una [empresa ficticia](docs/negocio.md) que vende suministros a otros negocios. Para añadir otro negocio se cambia la configuración, no el núcleo. Todas las empresas, personas y mensajes son ficticios.
+
+## Novedades de la versión 1.1
+
+- **Contesta sola.** Si la empresa tiene el dato, el cliente recibe la respuesta por correo. Si no, sabe que una persona le contestará en 24 horas.
+- **Aprende de las respuestas.** Lo que contesta una persona se sugiere en casos parecidos. Con el interruptor «Enseñar a la IA», la siguiente vez se envía solo.
+
+[Todos los cambios, por versión](CHANGELOG.es.md)
 
 ## Pantallas
 
@@ -75,6 +82,7 @@ n8n envía los avisos. Una solicitud se marca como avisada solo cuando su correo
 | API: solicitudes, configuración e informe semanal, protegida con una clave | ASP.NET Core | ✅ Hecho |
 | Conexión con un modelo de IA local. Sin modelo configurado, todo pasa a revisión humana | Ollama | ✅ Hecho. [Resultados](docs/resultados-ia.md) |
 | Respuesta automática al cliente, o aviso de espera si no hay dato | C#, Ollama, n8n | ✅ Hecho |
+| Aprendizaje: sugerencias y respuestas que una persona enseña a la IA | C#, Ollama, React | ✅ Hecho |
 | Formulario de entrada, avisos por correo e informe semanal | n8n en Docker | ✅ Hecho. [Cómo funciona](docs/automatizacion.md) |
 | Entrada por correo | n8n | Previsto |
 | Pantallas de bandeja y revisión, con inicio de sesión | React, TypeScript | ✅ Hecho |
@@ -121,7 +129,7 @@ Son pocas solicitudes: orientan, pero no garantizan el mismo acierto con datos r
 
 ## Arquitectura
 
-Diseño previsto para la versión 1:
+Así está montada la versión 1.1. La entrada por correo está prevista:
 
 ```mermaid
 flowchart LR

@@ -17,6 +17,10 @@
 
 </div>
 
+![Recorrido de 40 segundos: un cliente envía una solicitud, la IA la clasifica, logística recibe el aviso, una persona confirma un caso delicado y se ve el resumen de la semana](docs/demo/demo.es.gif)
+
+Grabado con la aplicación en marcha y solicitudes ficticias. [Ver el vídeo con más calidad](docs/demo/demo.es.mp4)
+
 ## Sobre el proyecto
 
 Las empresas reciben solicitudes por formulario y correo. Alguien lee cada una, decide de qué trata y la reenvía. Las urgentes esperan y nadie sabe cuántas hay pendientes.

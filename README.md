@@ -17,6 +17,10 @@
 
 </div>
 
+![40-second tour: a customer sends a request, the AI classifies it, logistics is notified, a person confirms a sensitive case and the weekly summary is shown](docs/demo/demo.en.gif)
+
+Recorded from the running application with fictitious requests. The screens are in Spanish. [Watch in higher quality](docs/demo/demo.en.mp4)
+
 ## About the project
 
 Companies receive requests through forms and email. Someone reads each one, works out what it is about and forwards it. Urgent ones wait, and nobody knows how many are pending.

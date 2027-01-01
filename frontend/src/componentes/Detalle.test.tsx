@@ -8,7 +8,7 @@ import { Detalle } from './Detalle';
 const base: Solicitud = {
   id: '1', canal: 'correo', contacto: 'Bar Norte', mensaje: 'Han llegado rotas', recibidaEn: '2026-12-01T10:00:00Z',
   estado: 'EnRevision', categoria: 'retraso', urgencia: 'media', motivoRevision: 'MensajeDelicado',
-  responsable: null, posibleDuplicadoDe: null, cambios: [], intentos: [],
+  responsable: null, posibleDuplicadoDe: null, cambios: [], intentos: [], mensajes: [], admiteRespuesta: true,
 };
 const catalogo = {
   categorias: [{ codigo: 'retraso', responsable: 'logistica' }, { codigo: 'devolucion', responsable: 'posventa' }],
@@ -70,4 +70,32 @@ test('una solicitud cerrada es de solo lectura', async () => {
   await screen.findByText('Bar Norte');
   expect(screen.queryByRole('button')).toBeNull();
   expect(screen.queryByRole('combobox')).toBeNull();
+});
+
+test('responder envía el texto, y sin texto no deja', async () => {
+  const { enviados, alTerminar } = mostrar({ estado: 'Asignada', responsable: 'logistica', motivoRevision: null });
+  const boton = await screen.findByRole<HTMLButtonElement>('button', { name: 'Enviar respuesta y cerrar' });
+  expect(boton.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText(/Tu respuesta/), { target: { value: 'Sale mañana.' } });
+  fireEvent.click(boton);
+  await waitFor(() => expect(alTerminar).toHaveBeenCalled());
+  expect(enviados).toEqual(['POST /api/solicitudes/1/responder {"texto":"Sale mañana."}']);
+});
+
+test('sin un correo del cliente solo se puede llamar y cerrar', async () => {
+  mostrar({ estado: 'Asignada', responsable: 'logistica', motivoRevision: null, admiteRespuesta: false });
+  await screen.findByRole('button', { name: 'Cerrar solicitud' });
+  expect(screen.queryByLabelText(/Tu respuesta/)).toBeNull();
+});
+
+test('muestra lo que recibió el cliente y si ya ha salido', async () => {
+  const comun = { fecha: '2026-12-01T10:00:00Z', texto: 'Abrimos a las 9:00.' };
+  mostrar({ estado: 'Cerrada', responsable: 'logistica', motivoRevision: null, mensajes: [
+    { id: 1, tipo: 'Automatica', autor: 'horario', enviadoEn: '2026-12-01T10:01:00Z', ...comun },
+    { id: 2, tipo: 'Espera', autor: null, enviadoEn: null, ...comun },
+  ] });
+  await screen.findByText('Respuesta automática (horario)');
+  expect(screen.getByText(/^Enviado el/)).toBeTruthy();
+  expect(screen.getByText('Pendiente de enviar')).toBeTruthy();
+  expect(screen.getByText(/Se contestó sola/)).toBeTruthy();
 });

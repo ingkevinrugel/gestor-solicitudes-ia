@@ -25,10 +25,11 @@ Después basta con abrir Docker Desktop y arrancar la API. Para pararlo: `docker
 | Flujo | Cuándo | Qué hace |
 |---|---|---|
 | 1. Entrada | Al enviar el formulario | Guarda la solicitud y solo entonces confirma al cliente |
-| 2. Clasificación | Cada minuto | Pide a la API que procese hasta cinco solicitudes nuevas, de una en una |
+| 2. Clasificación | Cada minuto | Pide a la API que procese hasta cinco solicitudes nuevas, de una en una. La API contesta, asigna o pasa a revisión |
 | 3. Avisos | Cada minuto, en el segundo 30 | Escribe al responsable, o a revisión si hace falta una persona |
 | 4. Informe semanal | Lunes a las 8:00 | Envía las cifras de la semana anterior |
 | 5. Errores | Cuando falla otro flujo | Avisa al administrador, una vez por hora y fallo |
+| 6. Respuestas | Cada minuto, en el segundo 45 | Envía al cliente la respuesta o el aviso de espera que la API tiene preparado |
 
 ## Qué pasa si algo falla
 
@@ -37,14 +38,14 @@ Cada caso se ha probado provocando el fallo.
 | Fallo | Resultado |
 |---|---|
 | La API está apagada | El cliente ve que su solicitud no se ha guardado. El administrador recibe un aviso |
-| El correo está caído | Los avisos quedan pendientes y salen cuando vuelve |
+| El correo está caído | Los avisos y las respuestas quedan pendientes y salen cuando vuelve |
 | Falla un solo destinatario | Los demás reciben su correo. El que falló se reintenta cada minuto |
 | n8n se reinicia a mitad | La solicitud sigue guardada y se procesa en la siguiente vuelta |
 | Dos ejecuciones coinciden en la misma solicitud | La IA se llama una sola vez |
 
 ## Límites conocidos
 
-- **Un aviso puede repetirse** si el correo sale y la API cae justo antes de marcarlo. Se prefiere repetir un correo a perderlo.
+- **Un correo puede repetirse** si el correo sale y la API cae justo antes de marcarlo. Se prefiere repetirlo a perderlo.
 - Si el equipo está apagado el lunes a las 8:00, el informe de esa semana no se envía solo. Se puede lanzar desde n8n.
 - Si el correo está caído, el aviso de ese error tampoco llega. El fallo queda en el historial de n8n.
 - Todavía no se reciben solicitudes por correo.

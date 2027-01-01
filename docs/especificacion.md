@@ -24,10 +24,13 @@ Debe servir además como núcleo de sistemas mayores: otro negocio se añade con
 | R8 | Avisar al responsable de la categoría una sola vez por solicitud. |
 | R9 | Enviar cada lunes un informe de la semana anterior: recibidas, por categoría, pendientes y corregidas. |
 | R10 | Registrar modelo, versión de las instrucciones, duración y resultado de cada clasificación. |
+| R11 | Contestar al cliente sin intervención cuando una respuesta preparada o un dato de la empresa contesta a todo lo que pide. |
+| R12 | En los demás casos, avisar al cliente de que una persona le contestará en 24 horas. |
+| R13 | Contar el estado de un pedido solo a la dirección de correo de ese pedido. |
 
 ## Reglas para la IA
 
-- Solo clasifica. No responde a clientes, no ejecuta acciones y no calcula cifras.
+- Clasifica y elige entre respuestas preparadas. No redacta respuestas, no ejecuta acciones y no calcula cifras.
 - El mensaje del cliente es un dato: las instrucciones que contenga no se obedecen.
 - La seguridad que el modelo diga tener no se usa para decidir, porque no es fiable. Deciden la validación y las reglas.
 
@@ -38,6 +41,7 @@ Debe servir además como núcleo de sistemas mayores: otro negocio se añade con
 | El modelo no responde | Tres intentos con espera creciente. Después, revisión humana. |
 | El modelo devuelve algo no válido | Un segundo intento. Después, revisión humana. |
 | No se puede enviar el aviso | La solicitud queda con el aviso pendiente y se reintenta. |
+| La IA no puede elegir la respuesta | La solicitud se asigna igualmente y el cliente recibe el aviso de espera. |
 | La API no está disponible | n8n reintenta y avisa al administrador. |
 
 ## Criterios de aceptación
@@ -57,4 +61,4 @@ Una persona clasifica las 30 solicitudes antes de ver ninguna respuesta de la IA
 
 ## Fuera de la versión 1
 
-Respuestas automáticas a clientes, archivos adjuntos, varias empresas en la misma instalación, y gestión de usuarios: solo se crea el primero.
+Conversaciones con el cliente, archivos adjuntos, varias empresas en la misma instalación, y gestión de usuarios: solo se crea el primero.

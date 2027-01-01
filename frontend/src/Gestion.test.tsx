@@ -7,10 +7,10 @@ import { App } from './App';
 
 const catalogo: Catalogo = {
   categorias: [{ codigo: 'stock', responsable: 'ventas', exigeRevision: false }],
-  urgencias: ['alta', 'baja'], expresionesDeRevision: ['abogado'], guia: 'stock: disponibilidad', version: 'v1',
+  urgencias: ['alta', 'baja'], expresionesDeRevision: ['abogado'], guia: 'stock: disponibilidad', respuestas: [], version: 'v1',
 };
 const informe = {
-  desde: '2026-12-28', hasta: '2027-01-03', recibidas: 32, resueltasPorIA: 20, decididasPorPersonas: 3, pendientes: 31,
+  desde: '2026-12-28', hasta: '2027-01-03', recibidas: 32, resueltasPorIA: 20, decididasPorPersonas: 3, contestadasSolas: 5, pendientes: 31,
   porCategoria: [{ categoria: 'stock', total: 24 }, { categoria: null, total: 8 }],
   porDia: ['28', '29', '30', '31'].map((d) => ({ dia: `2026-12-${d}`, total: 8 })),
 };
@@ -60,6 +60,7 @@ test('el resumen cuadra y permite volver a semanas anteriores', async () => {
   await screen.findByText('9 siguen sin decidir');
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Semana del 28 de diciembre de 2026 al 3 de enero de 2027');
   expect(screen.queryByText('Semana siguiente')).toBeNull();
+  expect(screen.getByText(/se contestaron solas/).textContent).toContain('5 se contestaron solas');
 
   fireEvent.click(screen.getByText('Semana anterior'));
   await screen.findByText('Semana siguiente');
@@ -73,6 +74,10 @@ test('la configuración conserva el borrador al cambiar de página y se guarda e
   fireEvent.change(screen.getAllByLabelText('Categoría')[1]!, { target: { value: ' garantía ' } });
   fireEvent.change(screen.getByLabelText('Responsable de garantía'), { target: { value: 'posventa' } });
   fireEvent.change(screen.getByLabelText('Expresiones delicadas'), { target: { value: 'abogado\n\n herido ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Añadir respuesta' }));
+  fireEvent.change(screen.getByLabelText('Nombre de la respuesta'), { target: { value: ' horario ' } });
+  fireEvent.change(screen.getByLabelText('Cuándo enviar horario'), { target: { value: 'pregunta el horario' } });
+  fireEvent.change(screen.getByLabelText('Texto de horario'), { target: { value: 'De 9 a 18.' } });
   expect(screen.getByText(/La guía no menciona garantía/)).toBeTruthy();
 
   fireEvent.click(screen.getByText('Resumen semanal'));
@@ -82,6 +87,7 @@ test('la configuración conserva el borrador al cambiar de página y se guarda e
   await screen.findByRole('status');
   expect(enviado).toEqual({
     ...catalogo, expresionesDeRevision: ['abogado', 'herido'],
+    respuestas: [{ codigo: 'horario', cuando: 'pregunta el horario', texto: 'De 9 a 18.' }],
     categorias: [...catalogo.categorias, { codigo: 'garantía', responsable: 'posventa', exigeRevision: false }],
   });
 });

@@ -12,17 +12,17 @@ const FORMULARIO = 'http://localhost:5678/form/solicitud';
 const pantallas: (Modulo & { ruta: string })[] = [
   {
     nombre: 'Solicitudes', ruta: '/revisar',
-    utilidad: 'Reúne todo lo que piden los clientes. Aquí decides lo que la IA no tiene claro, lo asignas y lo cierras.',
+    utilidad: 'Reúne todo lo que piden los clientes. Aquí decides lo que la IA no tiene claro y respondes lo que no pudo contestar sola.',
     flexibilidad: 'Una persona puede corregir cualquier decisión de la IA mientras la solicitud siga abierta. Queda anotado quién lo hizo.',
   },
   {
     nombre: 'Resumen semanal', ruta: '/resumen',
-    utilidad: 'Muestra cuántas solicitudes llegan, de qué tratan y cuántas resuelve la IA sin ayuda.',
+    utilidad: 'Muestra cuántas solicitudes llegan, de qué tratan y cuántas se contestan solas.',
     flexibilidad: 'Las categorías nuevas aparecen solas, y se puede consultar cualquier semana anterior.',
   },
   {
     nombre: 'Configuración', ruta: '/configuracion',
-    utilidad: 'Define las categorías, quién atiende cada una y cuándo debe decidir una persona.',
+    utilidad: 'Define las categorías, quién atiende cada una y las respuestas que puede enviar la IA.',
     flexibilidad: 'Sirve para otro negocio sin programar. Los cambios se aplican a las siguientes solicitudes.',
   },
 ];
@@ -37,13 +37,13 @@ const programas: Programa[] = import.meta.env.DEV ? [
   },
   {
     nombre: 'Correos de prueba',
-    utilidad: 'Guarda los avisos para los departamentos. Ninguno sale a una dirección real.',
+    utilidad: 'Guarda las respuestas a los clientes y los avisos a los departamentos. Ninguno sale a una dirección real.',
     flexibilidad: 'Para enviar correos de verdad se cambia la cuenta de correo en n8n, sin tocar el código.',
     comprobar: 'http://localhost:8025/livez', abrir: 'http://localhost:8025', encender: 'Abre Docker Desktop.',
   },
   {
     nombre: 'Automatización (n8n)',
-    utilidad: 'Hace el trabajo repetitivo: recibe, pide la clasificación, avisa y envía el informe de los lunes.',
+    utilidad: 'Hace el trabajo repetitivo: recibe, pide la clasificación, responde al cliente, avisa y envía el informe de los lunes.',
     flexibilidad: 'Los horarios, los destinatarios y los pasos nuevos se cambian en un dibujo, sin tocar la API.',
     comprobar: 'http://localhost:5678/healthz', abrir: 'http://localhost:5678', encender: 'Abre Docker Desktop.',
   },
@@ -55,7 +55,7 @@ const programas: Programa[] = import.meta.env.DEV ? [
   },
   {
     nombre: 'Inteligencia artificial (Ollama)',
-    utilidad: 'Lee cada mensaje y propone categoría y urgencia. Funciona en este equipo, sin pagar. No tiene pantalla propia.',
+    utilidad: 'Lee cada mensaje y propone categoría y urgencia. Después elige una respuesta preparada, si alguna sirve. Funciona en este equipo, sin pagar. No tiene pantalla propia.',
     flexibilidad: 'El modelo se cambia con un ajuste. Para usar otro proveedor se añade una clase y las reglas siguen igual.',
     comprobar: 'http://localhost:11434', encender: 'Abre Ollama. Mientras tanto, las solicitudes pasan a Por revisar.',
   },
@@ -77,7 +77,7 @@ export function Portada() {
         <section className="apertura">
           <h1>Cada mensaje llega a quien puede resolverlo</h1>
           <div className="apertura-texto">
-            <p>La IA lee lo que pide el cliente y propone un destino. Unas reglas deciden si es seguro. Si hay dudas, responde una persona.</p>
+            <p>La IA lee lo que pide el cliente. Si la empresa tiene el dato, le contesta al momento. Si no lo tiene o hay dudas, decide una persona.</p>
             <div className="acciones">
               {import.meta.env.DEV && <a className="boton amarillo" href={FORMULARIO} target="_blank" rel="noopener">Enviar una solicitud</a>}
               <Link className="boton claro" to="/revisar">Abrir solicitudes</Link>

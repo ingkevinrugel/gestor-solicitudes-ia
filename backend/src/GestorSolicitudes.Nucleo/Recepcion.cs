@@ -4,6 +4,7 @@ namespace GestorSolicitudes.Nucleo;
 public interface IRepositorioSolicitudes
 {
     Task<Solicitud?> BuscarAsync(Guid id, CancellationToken cancelacion = default);
+    Task<Solicitud?> BuscarPorMensajeAsync(long mensaje, CancellationToken cancelacion = default);
     Task<Solicitud?> BuscarPorEnvioAsync(string canal, string idExterno, CancellationToken cancelacion = default);
 
     /// <summary>La solicitud más reciente con la misma huella recibida desde esa fecha.</summary>

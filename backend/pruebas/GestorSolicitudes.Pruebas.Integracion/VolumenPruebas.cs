@@ -27,6 +27,9 @@ public class VolumenPruebas(BaseDePruebas bd, ITestOutputHelper salida) : IClass
             FROM n ORDER BY i;
             INSERT CambiosClasificacion (SolicitudId, Persona, Fecha, CategoriaNueva, UrgenciaNueva)
             SELECT Id, 'Marta', RecibidaEn, 'retraso', 'media' FROM Solicitudes WHERE Secuencia % 20 = 1;
+            INSERT MensajesCliente (SolicitudId, Tipo, Texto, Fecha, EnviadoEn)
+            SELECT Id, CASE WHEN Secuencia % 2 = 0 THEN 'Automatica' ELSE 'Espera' END, 'Hola', RecibidaEn,
+                   CASE WHEN Secuencia % 1000 = 0 THEN NULL ELSE RecibidaEn END FROM Solicitudes;
             """);
 
         var consultas = new Consultas(contexto);
@@ -35,6 +38,10 @@ public class VolumenPruebas(BaseDePruebas bd, ITestOutputHelper salida) : IClass
         var ultima = await Medir("última página", () => consultas.ListarAsync(EstadoSolicitud.EnRevision, Total - 100, 50));
         Assert.Equal(10, ultima.Solicitudes.Count);
         Assert.Null(ultima.Siguiente);
+
+        var recientes = await Medir("últimas primero", () => consultas.ListarAsync(null, 0, 50, recientes: true));
+        Assert.Equal(50, recientes.Solicitudes.Count);
+        Assert.Equal(50, (await Medir("correos pendientes", () => consultas.RespuestasPendientesAsync(50))).Count);
 
         // La semana del 19 de octubre termina con el cambio de hora: tiene 169 horas.
         var informe = await Medir("informe", () => consultas.InformeAsync(new DateOnly(2026, 10, 21), Madrid));
@@ -46,6 +53,7 @@ public class VolumenPruebas(BaseDePruebas bd, ITestOutputHelper salida) : IClass
         Assert.Equal([1440, 1440, 1440, 1440, 1440, 1440, 1500], informe.PorDia.Select(d => d.Total));
         Assert.Equal(169 * 60 * 9 / 10, informe.ResueltasPorIA);
         Assert.Equal(169 * 60 / 20, informe.DecididasPorPersonas);
+        Assert.Equal(169 * 60 / 2, informe.ContestadasSolas);
     }
 
     private async Task<T> Medir<T>(string nombre, Func<Task<T>> accion)

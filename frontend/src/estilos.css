@@ -114,6 +114,14 @@ a.boton { text-decoration: none; }
 .hueco:hover { background: #e3edef; }
 .hueco option { font-size: 1rem; }
 .acciones { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.respuesta { display: grid; gap: 0.35rem; font-weight: 560; }
+.respuesta textarea { padding: 0.7rem 0.85rem; border: 1.5px solid #8fa1a5; border-radius: 8px; background: #fff; font-weight: 400; line-height: 1.5; resize: vertical; }
+.correos h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+.correos li { padding-block: 0.8rem; border-top: 1px solid var(--linea); display: grid; gap: 0.5rem; }
+.correos li > p:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.correos span { color: var(--tinta-suave); }
+.correos [data-enviado='false'] { padding-inline: 0.5rem; border-radius: 5px; background: var(--cinta); color: var(--tinta); }
+.correo { padding-left: 0.9rem; border-left: 4px solid var(--linea); white-space: pre-wrap; overflow-wrap: anywhere; }
 .historial h3 { font-size: 1rem; margin-bottom: 0.5rem; }
 .historial li { padding-block: 0.5rem; border-top: 1px solid var(--linea); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
 .historial time { color: var(--tinta-suave); }
@@ -166,6 +174,8 @@ a.boton { text-decoration: none; }
 .configuracion :is(input:not([type='checkbox']), textarea) { padding: 0.5rem 0.7rem; border: 1.5px solid #8fa1a5; border-radius: 8px; background: #fff; }
 .renglon input:not([type='checkbox']) { width: 11rem; }
 .configuracion textarea { width: 100%; max-width: 46rem; resize: vertical; line-height: 1.5; }
+.respuestas { width: 100%; max-width: 46rem; gap: 1.4rem; }
+.respuestas .renglon input:nth-of-type(2) { flex: 1 1 14rem; width: 14rem; }
 .quitar { padding: 0.3rem; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .guardar { position: sticky; bottom: calc(-1 * clamp(1.25rem, 3.5vw, 3rem)); display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding-block: 1rem; border-top: 1px solid var(--linea); background: #fff; }
 .guardar .error { flex-basis: 100%; }

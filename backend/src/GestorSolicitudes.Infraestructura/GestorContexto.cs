@@ -34,6 +34,27 @@ public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : 
             tabla.ToTable("GuiaClasificacion").HasKey(g => g.Id);
             tabla.Property(g => g.Texto).HasMaxLength(Catalogo.LongitudMaximaGuia);
         });
+        modelo.Entity<RespuestaGuardada>(tabla =>
+        {
+            tabla.ToTable("RespuestasPreparadas").HasKey(r => r.Codigo);
+            tabla.Property(r => r.Codigo).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+            tabla.Property(r => r.Cuando).HasMaxLength(Catalogo.LongitudMaximaCuando);
+            tabla.Property(r => r.Texto).HasMaxLength(Catalogo.LongitudMaximaTexto);
+        });
+        modelo.Entity<Producto>(tabla =>
+        {
+            tabla.ToTable("Productos").HasKey(p => p.Codigo);
+            tabla.Property(p => p.Codigo).HasMaxLength(50);
+            tabla.Property(p => p.Nombre).HasMaxLength(200);
+            tabla.Property(p => p.Precio).HasPrecision(10, 2);
+        });
+        modelo.Entity<Pedido>(tabla =>
+        {
+            tabla.ToTable("Pedidos").HasKey(p => p.Numero);
+            tabla.Property(p => p.Numero).HasMaxLength(20);
+            tabla.Property(p => p.Correo).HasMaxLength(Solicitud.LongitudMaximaDato);
+            tabla.Property(p => p.Estado).HasConversion<string>().HasMaxLength(20);
+        });
         modelo.Entity<Usuario>(tabla =>
         {
             tabla.ToTable("Usuarios").HasKey(u => u.Id);
@@ -86,6 +107,18 @@ public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : 
             cambio.Property(c => c.UrgenciaAnterior).HasMaxLength(Catalogo.LongitudMaximaCodigo);
             cambio.Property(c => c.CategoriaNueva).HasMaxLength(Catalogo.LongitudMaximaCodigo);
             cambio.Property(c => c.UrgenciaNueva).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+        });
+
+        tabla.Ignore(s => s.Correo);
+        tabla.OwnsMany(s => s.Mensajes, mensaje =>
+        {
+            mensaje.ToTable("MensajesCliente");
+            mensaje.HasKey(m => m.Id);
+            mensaje.Property(m => m.Tipo).HasConversion<string>().HasMaxLength(20);
+            mensaje.Property(m => m.Texto).HasMaxLength(Solicitud.LongitudMaximaRespuesta);
+            mensaje.Property(m => m.Autor).HasMaxLength(Solicitud.LongitudMaximaDato);
+            // Solo contiene los que faltan por salir, igual que el índice de los avisos.
+            mensaje.HasIndex(["Id"], "IX_MensajesCliente_Pendientes").HasFilter("[EnviadoEn] IS NULL");
         });
 
         tabla.OwnsMany(s => s.Intentos, intento =>

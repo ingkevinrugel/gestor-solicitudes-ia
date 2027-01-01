@@ -1,0 +1,220 @@
+{
+  "id": "gestorRespuestas",
+  "name": "6. Respuestas al cliente",
+  "nodes": [
+    {
+      "id": "nota",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -20
+      ],
+      "parameters": {
+        "content": "## Respuestas al cliente\nEnvía los correos que la API tiene preparados: la respuesta automática, el aviso de espera o lo que escribió una persona.\n\nCada uno se marca como enviado solo cuando ha salido. Si falla, se repite al minuto siguiente.\n\nEmpieza en el segundo 45, para no coincidir con los avisos.",
+        "width": 520,
+        "height": 250
+      }
+    },
+    {
+      "id": "cada-minuto",
+      "name": "Cada minuto",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "45 * * * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ajustes",
+      "name": "Ajustes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        260
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "api",
+              "name": "api",
+              "value": "http://host.docker.internal:5100",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "pedir-respuestas",
+      "name": "Pedir respuestas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        260
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.api }}/api/respuestas?limite=20",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gestorApi",
+          "name": "API del gestor"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "enviar-al-cliente",
+      "name": "Enviar al cliente",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        260
+      ],
+      "parameters": {
+        "fromEmail": "Gestor de solicitudes <gestor@distribuidora.test>",
+        "toEmail": "={{ $json.correo }}",
+        "subject": "={{ $json.tipo === 'Espera' ? 'Hemos recibido tu solicitud' : 'Respuesta a tu solicitud' }}",
+        "emailFormat": "text",
+        "text": "={{ $json.texto }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "smtp": {
+          "id": "gestorCorreo",
+          "name": "Correo"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "marcar-como-enviada",
+      "name": "Marcar como enviada",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Ajustes').first().json.api }}/api/respuestas/{{ $('Pedir respuestas').item.json.id }}/enviada",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "gestorApi",
+          "name": "API del gestor"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "avisar-del-fallo",
+      "name": "Avisar del fallo",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        900,
+        380
+      ],
+      "parameters": {
+        "errorMessage": "=No salieron {{ $input.all().length }} respuestas a clientes. Se volverá a intentar en un minuto."
+      }
+    }
+  ],
+  "connections": {
+    "Cada minuto": {
+      "main": [
+        [
+          {
+            "node": "Ajustes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ajustes": {
+      "main": [
+        [
+          {
+            "node": "Pedir respuestas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir respuestas": {
+      "main": [
+        [
+          {
+            "node": "Enviar al cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar al cliente": {
+      "main": [
+        [
+          {
+            "node": "Marcar como enviada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar del fallo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "errorWorkflow": "gestorErrores"
+  }
+}

@@ -46,6 +46,7 @@ function Cifras({ informe: i, cargando }: { informe: Informe; cargando: boolean 
         {sinDecidir > 0
           ? <mark>{sinDecidir.toLocaleString('es')} {sinDecidir === 1 ? 'sigue' : 'siguen'} sin decidir</mark>
           : 'no queda ninguna sin decidir'}.
+        {i.contestadasSolas > 0 && <> <strong>{i.contestadasSolas.toLocaleString('es')}</strong> {i.contestadasSolas === 1 ? 'se contestó sola' : 'se contestaron solas'}.</>}
       </p>
       <div className="graficos">
         <Barras titulo="Por día" forma="columnas" total={i.recibidas} filas={i.porDia.map((d) => ({

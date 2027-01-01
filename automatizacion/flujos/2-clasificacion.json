@@ -12,7 +12,7 @@
         20
       ],
       "parameters": {
-        "content": "## Clasificación\nCada minuto, hasta cinco solicitudes nuevas, de una en una.\n\nLa API decide: asignar o pasar a revisión. Si este flujo se para, las solicitudes esperan guardadas.",
+        "content": "## Clasificación\nCada minuto, hasta cinco solicitudes nuevas, de una en una.\n\nLa API decide: contestar al cliente, asignar o pasar a revisión. Si este flujo se para, las solicitudes esperan guardadas.",
         "width": 460,
         "height": 200
       }
@@ -117,8 +117,8 @@
       }
     },
     {
-      "id": "clasificar-y-asignar",
-      "name": "Clasificar y asignar",
+      "id": "clasificar-y-resolver",
+      "name": "Clasificar y resolver",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -246,14 +246,14 @@
         ],
         [
           {
-            "node": "Clasificar y asignar",
+            "node": "Clasificar y resolver",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Clasificar y asignar": {
+    "Clasificar y resolver": {
       "main": [
         [
           {

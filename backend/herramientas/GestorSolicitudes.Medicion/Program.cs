@@ -1,5 +1,6 @@
-// Compara un modelo con las respuestas de una persona, usando el clasificador y las reglas reales.
-// Uso, desde la raíz: dotnet run --project backend/herramientas/GestorSolicitudes.Medicion -- <ajuste|medicion> <modelo>
+// Compara un modelo con las respuestas esperadas, usando el código y la configuración reales.
+// Uso, desde la raíz: dotnet run --project backend/herramientas/GestorSolicitudes.Medicion -- <ajuste|medicion> <modelo> [respuestas]
+// Con «respuestas» no mide la clasificación, sino qué respuesta elige para el cliente.
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
@@ -8,11 +9,17 @@ using GestorSolicitudes.Nucleo;
 using Microsoft.VisualBasic.FileIO;
 
 Console.OutputEncoding = Encoding.UTF8;
-if (args is not [("ajuste" or "medicion") and var uso, var modelo])
+if (args is not [("ajuste" or "medicion") and var uso, var modelo, .. var resto] || resto is not ([] or ["respuestas"]))
 {
-    Console.Error.WriteLine("Uso: <ajuste|medicion> <modelo>");
+    Console.Error.WriteLine("Uso: <ajuste|medicion> <modelo> [respuestas]");
     return 1;
 }
+
+const string Ajustes = "backend/src/GestorSolicitudes.Api/appsettings";
+var catalogo = LeerCatalogo($"{Ajustes}.json");
+var opciones = new OpcionesOllama { Modelo = modelo };
+using var http = new HttpClient { BaseAddress = opciones.Url, Timeout = opciones.EsperaMaxima };
+if (resto.Length > 0) return await MedirRespuestasAsync();
 
 var casos = Leer("datos/solicitudes-prueba.csv").Where(c => c["uso"] == uso).ToList();
 if (casos.Any(c => c["categoria"] == "" || c["urgencia"] == "" || c["revision"] == ""))
@@ -21,9 +28,6 @@ if (casos.Any(c => c["categoria"] == "" || c["urgencia"] == "" || c["revision"] 
     return 1;
 }
 
-var catalogo = LeerCatalogo("backend/src/GestorSolicitudes.Api/appsettings.json");
-var opciones = new OpcionesOllama { Modelo = modelo };
-using var http = new HttpClient { BaseAddress = opciones.Url, Timeout = opciones.EsperaMaxima };
 var ia = new ClasificadorOllama(http, opciones);
 await ia.ClasificarAsync("Hola", catalogo, default); // Carga el modelo para no contar ese tiempo.
 
@@ -53,6 +57,32 @@ Console.WriteLine($"\nCategoría {categorias}/{casos.Count} · Urgencia {urgenci
 Console.WriteLine($"Enviadas al departamento equivocado sin revisión: {enviosMalos} · Tiempo medio: {tiempos.Average():0.0} s");
 return 0;
 
+async Task<int> MedirRespuestasAsync()
+{
+    using var ejemplos = JsonDocument.Parse(File.ReadAllText($"{Ajustes}.Development.json"));
+    Opcion[] lista = [
+        .. catalogo.Respuestas.Select(r => new Opcion(r.Codigo, r.Cuando)), FuentePedidos.Opcion,
+        .. ejemplos.RootElement.GetProperty("DatosDeEjemplo").GetProperty("Productos").Deserialize<ProductoDeEjemplo[]>()!
+            .OrderBy(p => p.Codigo).Select(p => FuenteProductos.Opcion(p.Codigo, p.Nombre))];
+    var elector = new ElectorOllama(http, opciones);
+    await elector.ElegirAsync("Hola", lista, default); // Carga el modelo.
+
+    Console.WriteLine($"## {modelo} · {uso} · respuestas\n\n| Caso | Esperada | Elegida | Fallo |\n|---|---|---|---|");
+    int total = 0, aciertos = 0, equivocadas = 0, aPersona = 0;
+    var marca = Stopwatch.GetTimestamp();
+    foreach (var caso in Leer("datos/respuestas-prueba.csv").Where(c => c["uso"] == uso))
+    {
+        var elegida = await elector.ElegirAsync(caso["mensaje"], lista, default) ?? Catalogo.Ninguna;
+        var fallo = elegida == caso["respuesta"] ? "" : elegida == Catalogo.Ninguna ? "pasa a una persona" : "contesta mal";
+        total++;
+        if (fallo == "") aciertos++; else if (elegida == Catalogo.Ninguna) aPersona++; else equivocadas++;
+        Console.WriteLine($"| {caso["id"]} | {caso["respuesta"]} | {elegida} | {fallo} |");
+    }
+    Console.WriteLine($"\nCorrectas {aciertos}/{total} · Contestadas mal {equivocadas} · A una persona sin necesidad {aPersona} "
+        + $"· Tiempo medio: {Stopwatch.GetElapsedTime(marca).TotalSeconds / total:0.0} s");
+    return 0;
+}
+
 static IEnumerable<Dictionary<string, string>> Leer(string ruta)
 {
     using var lector = new TextFieldParser(ruta, Encoding.UTF8) { HasFieldsEnclosedInQuotes = true };
@@ -69,5 +99,6 @@ static Catalogo LeerCatalogo(string ruta)
     string[] Lista(string nombre) => inicial.GetProperty(nombre).Deserialize<string[]>()!;
     return new(
         inicial.GetProperty("Categorias").Deserialize<Categoria[]>()!, Lista("Urgencias"),
-        Lista("ExpresionesDeRevision"), inicial.GetProperty("Guia").GetString());
+        Lista("ExpresionesDeRevision"), inicial.GetProperty("Guia").GetString(),
+        inicial.GetProperty("Respuestas").Deserialize<RespuestaPreparada[]>());
 }

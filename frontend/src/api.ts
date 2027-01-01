@@ -27,6 +27,19 @@ export interface Solicitud extends Comun {
     categoriaNueva: string; urgenciaNueva: string;
   }[];
   intentos: { modelo: string; duracion: string; resultado: string }[];
+  mensajes: Mensaje[];
+  /** Falso si el cliente no dejó un correo al que escribir. */
+  admiteRespuesta: boolean;
+}
+
+/** Correo al cliente. «autor» es la respuesta que eligió la IA o la persona que lo escribió. */
+export interface Mensaje {
+  id: number;
+  tipo: 'Automatica' | 'Espera' | 'Persona';
+  texto: string;
+  fecha: string;
+  autor: string | null;
+  enviadoEn: string | null;
 }
 
 export interface Pagina { solicitudes: Resumen[]; siguiente: number | null }
@@ -35,6 +48,7 @@ export interface Catalogo {
   urgencias: string[];
   expresionesDeRevision: string[];
   guia: string;
+  respuestas: { codigo: string; cuando: string; texto: string }[];
   /** Se devuelve al guardar, para no pisar los cambios de otra persona. */
   version: string;
 }
@@ -47,6 +61,7 @@ export interface Informe {
   porDia: { dia: string; total: number }[];
   resueltasPorIA: number;
   decididasPorPersonas: number;
+  contestadasSolas: number;
   pendientes: number;
 }
 export interface Sesion { nombre: string }
@@ -84,8 +99,8 @@ export const api = {
   entrar: (cuenta: string, clave: string) => pedir<Sesion>('sesion', 'POST', { cuenta, clave }),
   salir: () => pedir<void>('sesion', 'DELETE'),
   totales: () => pedir<Record<Estado, number>>('solicitudes/totales'),
-  listar: (estado: Estado | null, despuesDe: number) =>
-    pedir<Pagina>(`solicitudes?limite=50&despuesDe=${despuesDe}${estado ? `&estado=${estado}` : ''}`),
+  listar: (estado: Estado | null, recientes: boolean, despuesDe: number) =>
+    pedir<Pagina>(`solicitudes?limite=50&recientes=${recientes}&despuesDe=${despuesDe}${estado ? `&estado=${estado}` : ''}`),
   ver: (id: string) => pedir<Solicitud>(`solicitudes/${id}`),
   catalogo: () => pedir<Catalogo>('catalogo'),
   guardarCatalogo: (catalogo: Catalogo) => pedir<Catalogo>('catalogo', 'PUT', catalogo),
@@ -94,5 +109,6 @@ export const api = {
   corregir: (id: string, categoria: string, urgencia: string) =>
     pedir<Solicitud>(`solicitudes/${id}/clasificacion`, 'PUT', { categoria, urgencia }),
   asignar: (id: string) => pedir<Solicitud>(`solicitudes/${id}/asignar`, 'POST'),
+  responder: (id: string, texto: string) => pedir<Solicitud>(`solicitudes/${id}/responder`, 'POST', { texto }),
   cerrar: (id: string) => pedir<Solicitud>(`solicitudes/${id}/cerrar`, 'POST'),
 };

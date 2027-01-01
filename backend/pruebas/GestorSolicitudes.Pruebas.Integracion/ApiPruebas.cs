@@ -18,7 +18,7 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
 
     private readonly WebApplicationFactory<Program> _api = Crear(bd);
 
-    private static WebApplicationFactory<Program> Crear(BaseDePruebas bd, IClasificador? ia = null, string? ollama = null) =>
+    private static WebApplicationFactory<Program> Crear(BaseDePruebas bd, IClasificador? ia = null, string? ollama = null, IElector? elector = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
         {
             web.UseEnvironment("Pruebas");
@@ -30,8 +30,11 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
             web.UseSetting("UsuarioInicial:Clave", ClaveDeMarta);
             web.UseSetting("Ollama:Modelo", ollama is null ? "" : "prueba");
             web.UseSetting("Ollama:Url", ollama ?? "http://localhost:1/");
-            if (ia is not null)
-                web.ConfigureTestServices(servicios => servicios.AddSingleton(ia));
+            web.ConfigureTestServices(servicios =>
+            {
+                if (ia is not null) servicios.AddSingleton(ia);
+                if (elector is not null) servicios.AddSingleton(elector);
+            });
         });
 
     private static HttpClient Cliente(WebApplicationFactory<Program> api, string clave = Clave)
@@ -222,6 +225,60 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
         Assert.Empty(await Avisos());
     }
 
+    private sealed class ElectorFijo(string? codigo) : IElector
+    {
+        public Task<string?> ElegirAsync(string mensaje, IReadOnlyList<Opcion> opciones, CancellationToken cancelacion) =>
+            Task.FromResult(opciones.Any(o => o.Codigo == codigo) ? codigo : null);
+    }
+
+    private static async Task<JsonElement[]> Correos(HttpClient cliente, string correo) =>
+        [.. (await Leer(await cliente.GetAsync("/api/respuestas?limite=200"))).EnumerateArray().Where(r => r.GetProperty("correo").GetString() == correo)];
+
+    [Fact]
+    public async Task Con_un_dato_el_cliente_recibe_una_sola_respuesta_y_nadie_un_aviso()
+    {
+        await using var api = Crear(bd, new IaFija(new("otra", "media", false)), elector: new ElectorFijo("horario"));
+        var cliente = Cliente(api);
+        var id = await Guardar(cliente, new { canal = "api", idExterno = "horario", contacto = "horario@ejemplo.test", mensaje = "¿A qué hora abrís?" });
+
+        await Leer(await cliente.PostAsync($"/api/solicitudes/{id}/procesar", null));
+        var solicitud = await Leer(await cliente.PostAsync($"/api/solicitudes/{id}/procesar", null));
+        Assert.Equal("Cerrada", solicitud.GetProperty("estado").GetString());
+        Assert.DoesNotContain((await Leer(await cliente.GetAsync("/api/avisos?limite=200"))).EnumerateArray(), a => a.GetProperty("id").GetString() == id);
+
+        var correo = Assert.Single(await Correos(cliente, "horario@ejemplo.test"));
+        Assert.Equal("Automatica", correo.GetProperty("tipo").GetString());
+        Assert.Contains("de 9:00 a 18:00", correo.GetProperty("texto").GetString());
+
+        var enviada = $"/api/respuestas/{correo.GetProperty("id").GetInt64()}/enviada";
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.PostAsync(enviada, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.PostAsync(enviada, null)).StatusCode);
+        Assert.Empty(await Correos(cliente, "horario@ejemplo.test"));
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.PostAsync("/api/respuestas/999999/enviada", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Sin_dato_avisa_de_la_espera_y_despues_contesta_la_persona_de_la_sesion()
+    {
+        await using var api = Crear(bd, new IaFija(new("factura", "media", false)), elector: new ElectorFijo(null));
+        var navegador = api.CreateClient();
+        await Leer(await navegador.PostAsJsonAsync("/api/sesion", new { cuenta = "marta", clave = ClaveDeMarta }));
+        var ruta = $"/api/solicitudes/{await Guardar(navegador, new { canal = "api", idExterno = "espera", contacto = "espera@ejemplo.test", mensaje = "Falta una factura" })}";
+
+        var asignada = await Leer(await navegador.PostAsync($"{ruta}/procesar", null));
+        Assert.Equal("Asignada", asignada.GetProperty("estado").GetString());
+        Assert.True(asignada.GetProperty("admiteRespuesta").GetBoolean());
+        Assert.Equal("Espera", Assert.Single(await Correos(navegador, "espera@ejemplo.test")).GetProperty("tipo").GetString());
+
+        await Leer(await navegador.PostAsJsonAsync($"{ruta}/responder", new { texto = " " }), HttpStatusCode.BadRequest);
+        var cerrada = await Leer(await navegador.PostAsJsonAsync($"{ruta}/responder", new { texto = "Te la envío hoy.", persona = "Otra" }));
+        Assert.Equal("Cerrada", cerrada.GetProperty("estado").GetString());
+        var ultimo = cerrada.GetProperty("mensajes")[1];
+        Assert.Equal("Marta Ruiz", ultimo.GetProperty("autor").GetString());
+        Assert.Equal(["Espera", "Persona"], (await Correos(navegador, "espera@ejemplo.test")).Select(c => c.GetProperty("tipo").GetString()));
+        await Leer(await navegador.PostAsJsonAsync($"{ruta}/responder", new { texto = "Otra vez" }), HttpStatusCode.Conflict);
+    }
+
     [Fact]
     public async Task Procesar_a_la_vez_llama_a_la_IA_una_sola_vez()
     {
@@ -256,6 +313,24 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
     }
 
     [Fact]
+    public async Task Con_las_ultimas_primero_tampoco_se_repite_ni_se_salta_ninguna()
+    {
+        var cliente = Cliente(_api);
+        var creadas = new List<string>();
+        for (var i = 0; i < 5; i++) creadas.Add(await Guardar(cliente));
+
+        var vistas = new List<string>();
+        for (long? cursor = 0; cursor is not null;)
+        {
+            var pagina = await Leer(await cliente.GetAsync($"/api/solicitudes?recientes=true&limite=2&despuesDe={cursor}"));
+            vistas.AddRange(pagina.GetProperty("solicitudes").EnumerateArray().Select(s => s.GetProperty("id").GetString()!));
+            cursor = pagina.GetProperty("siguiente").ValueKind == JsonValueKind.Null ? null : pagina.GetProperty("siguiente").GetInt64();
+        }
+        Assert.Equal(vistas.Count, vistas.Distinct().Count());
+        Assert.Equal(Enumerable.Reverse(creadas), vistas.Take(5));
+    }
+
+    [Fact]
     public async Task Una_solicitud_desconocida_devuelve_404() =>
         Assert.Equal(HttpStatusCode.NotFound, (await Cliente(_api).GetAsync($"/api/solicitudes/{Guid.NewGuid()}")).StatusCode);
 }
@@ -267,8 +342,8 @@ public class CatalogoPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>
     {
         await using var contexto = bd.Abrir();
         var repositorio = new Infraestructura.RepositorioCatalogo(contexto);
-        await repositorio.ReemplazarAsync(new([new("b", "x"), new("a", "y", true)], ["alta", "baja"], ["virus"], "guía antigua"));
-        await repositorio.ReemplazarAsync(new([new("accesos", "sistemas")], ["critica"], guia: "accesos: contraseñas"));
+        await repositorio.ReemplazarAsync(new([new("b", "x"), new("a", "y", true)], ["alta", "baja"], ["virus"], "guía antigua", [new("vieja", "x", "y")]));
+        await repositorio.ReemplazarAsync(new([new("accesos", "sistemas")], ["critica"], guia: "accesos: contraseñas", respuestas: [new("z", "uno", "1"), new("a", "dos", "2")]));
 
         await using var otro = bd.Abrir();
         var leido = await new Infraestructura.RepositorioCatalogo(otro).CargarAsync();
@@ -276,6 +351,7 @@ public class CatalogoPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>
         Assert.Equal(["critica"], leido.Urgencias);
         Assert.Empty(leido.ExpresionesDeRevision);
         Assert.Equal("accesos: contraseñas", leido.Guia);
+        Assert.Equal([new("z", "uno", "1"), new RespuestaPreparada("a", "dos", "2")], leido.Respuestas);
         Assert.Throws<DatoNoValidoException>(() => new Api.DatosCatalogo(null, null, null).ACatalogo());
     }
 

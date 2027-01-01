@@ -9,7 +9,7 @@ const piezas = {
     porque: 'Solo habla con la API. No contiene reglas de negocio.', cambio: 'Se puede sustituir por otra web o una aplicación móvil.',
   },
   automatizacion: {
-    nombre: 'Automatización', que: 'Recibe el formulario, marca el ritmo y envía los correos.',
+    nombre: 'Automatización', que: 'Recibe el formulario, marca el ritmo y envía los correos, también los del cliente.',
     tecnologia: 'n8n en Docker', carpeta: 'automatizacion',
     porque: 'Conecta programas sin escribir código. No decide nada.', cambio: 'Un canal nuevo se añade en el flujo, sin tocar la API.',
   },
@@ -19,14 +19,14 @@ const piezas = {
     porque: 'Una sola aplicación por capas es más sencilla de publicar que varios servicios.', cambio: 'Otros programas pueden usarla con una clave.',
   },
   nucleo: {
-    nombre: 'Núcleo', que: 'Las reglas: qué se acepta, qué revisa una persona y por qué estados pasa una solicitud.',
+    nombre: 'Núcleo', que: 'Las reglas: qué se acepta, qué se contesta solo, qué revisa una persona y por qué estados pasa una solicitud.',
     tecnologia: 'C#, sin librerías externas', carpeta: 'backend/src/GestorSolicitudes.Nucleo',
     porque: 'No conoce la base de datos, la IA ni n8n. Una prueba automática lo vigila.', cambio: 'Se reutiliza en otro negocio cambiando la configuración.',
   },
   infraestructura: {
-    nombre: 'Infraestructura', que: 'Cumple lo que pide el núcleo: guardar datos y consultar a la IA.',
+    nombre: 'Infraestructura', que: 'Cumple lo que pide el núcleo: guardar datos, consultar a la IA y buscar pedidos y existencias.',
     tecnologia: 'Entity Framework Core', carpeta: 'backend/src/GestorSolicitudes.Infraestructura',
-    porque: 'Reúne en un sitio todo lo que depende de otro programa.', cambio: 'Otro proveedor de IA es una clase nueva. El resto sigue igual.',
+    porque: 'Reúne en un sitio todo lo que depende de otro programa.', cambio: 'Otro proveedor de IA es una clase nueva. El programa de ventas real, también.',
   },
   datos: {
     nombre: 'SQL Server', que: 'Guarda las solicitudes, su historial, los usuarios y la configuración.',
@@ -34,7 +34,7 @@ const piezas = {
     porque: 'Es gratuito y calcula los informes sin cargar las solicitudes en memoria.', cambio: 'Cambiar de base solo afecta a Infraestructura.',
   },
   ia: {
-    nombre: 'Ollama', que: 'Lee el mensaje y propone una categoría y una urgencia.',
+    nombre: 'Ollama', que: 'Lee el mensaje y propone una categoría y una urgencia. Después elige entre respuestas preparadas.',
     tecnologia: 'Gemma 4, en este equipo', carpeta: 'backend/src/GestorSolicitudes.Infraestructura/ClasificadorOllama.cs',
     porque: 'No cuesta dinero y los mensajes no salen del equipo.', cambio: 'El modelo se cambia con un ajuste.',
   },

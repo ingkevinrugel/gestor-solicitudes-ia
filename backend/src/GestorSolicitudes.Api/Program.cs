@@ -23,15 +23,23 @@ builder.Services.AddScoped<RepositorioCatalogo>();
 builder.Services.AddScoped<Consultas>();
 builder.Services.AddScoped<ServicioRecepcion>();
 builder.Services.AddScoped<ServicioClasificacion>();
+builder.Services.AddScoped<ServicioRespuestas>();
+builder.Services.AddScoped<IFuenteDeRespuestas, FuentePedidos>();
+builder.Services.AddScoped<IFuenteDeRespuestas, FuenteProductos>();
+builder.Services.AddSingleton(configuracion.GetSection("Respuestas").Get<OpcionesRespuestas>() ?? new());
 var ollama = configuracion.GetSection("Ollama").Get<OpcionesOllama>() ?? new();
 if (ollama.Modelo.Length == 0)
+{
     builder.Services.AddSingleton<IClasificador, SinClasificador>();
+    builder.Services.AddSingleton<IElector, SinElector>();
+}
 else
-    builder.Services.AddSingleton(ollama).AddHttpClient<IClasificador, ClasificadorOllama>(http =>
-    {
-        http.BaseAddress = ollama.Url;
-        http.Timeout = ollama.EsperaMaxima;
-    });
+{
+    void Conectar(HttpClient http) => (http.BaseAddress, http.Timeout) = (ollama.Url, ollama.EsperaMaxima);
+    builder.Services.AddSingleton(ollama);
+    builder.Services.AddHttpClient<IClasificador, ClasificadorOllama>(Conectar);
+    builder.Services.AddHttpClient<IElector, ElectorOllama>(Conectar);
+}
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(TimeZoneInfo.FindSystemTimeZoneById(Obligatorio("ZonaHoraria")));
 builder.Services.AddSingleton(configuracion.GetSection("Clasificacion").Get<OpcionesClasificacion>() ?? new());
@@ -69,10 +77,16 @@ await using (var ambito = app.Services.CreateAsyncScope())
 
     var catalogos = ambito.ServiceProvider.GetRequiredService<RepositorioCatalogo>();
     if (!await catalogos.ExisteAsync())
+        await catalogos.ReemplazarAsync(CatalogoInicial());
+
+    if (app.Environment.IsDevelopment() && configuracion.GetSection("DatosDeEjemplo").Get<DatosDeEjemplo>() is { } ejemplos)
     {
-        var inicial = configuracion.GetSection("CatalogoInicial").Get<DatosCatalogo>()
-            ?? throw new InvalidOperationException("Falta la configuración «CatalogoInicial».");
-        await catalogos.ReemplazarAsync(inicial.ACatalogo());
+        var contexto = ambito.ServiceProvider.GetRequiredService<GestorContexto>();
+        // Las bases creadas antes de que existieran las respuestas reciben las iniciales una sola vez, junto con los ejemplos.
+        if (!await ejemplos.EstanCargadosAsync(contexto) && await catalogos.CargarAsync() is { Respuestas.Count: 0 } actual)
+            await catalogos.ReemplazarAsync(new(
+                actual.Categorias, actual.Urgencias, actual.ExpresionesDeRevision, actual.Guia, CatalogoInicial().Respuestas));
+        await ejemplos.CargarAsync(contexto, TimeProvider.System, ambito.ServiceProvider.GetRequiredService<TimeZoneInfo>());
     }
 
     await ambito.ServiceProvider.GetRequiredService<Sesiones>()
@@ -80,3 +94,6 @@ await using (var ambito = app.Services.CreateAsyncScope())
 }
 
 await app.RunAsync();
+
+Catalogo CatalogoInicial() => (configuracion.GetSection("CatalogoInicial").Get<DatosCatalogo>()
+    ?? throw new InvalidOperationException("Falta la configuración «CatalogoInicial».")).ACatalogo();

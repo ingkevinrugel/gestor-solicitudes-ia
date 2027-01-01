@@ -4,9 +4,9 @@
 
 [English](README.md) · **Español**
 
-### Clasificación de solicitudes con ayuda de IA
+### Solicitudes de clientes, clasificadas y contestadas con ayuda de IA
 
-**Un núcleo reutilizable en .NET que valida solicitudes, las clasifica con IA y las pasa a una persona cuando la IA falla o duda.**
+**Un núcleo reutilizable en .NET que clasifica cada solicitud, contesta al cliente cuando la empresa tiene el dato y la pasa a una persona cuando no lo tiene o hay dudas.**
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 [![Pruebas](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml)
@@ -19,13 +19,15 @@
 
 ![Recorrido de 53 segundos: la portada muestra el camino de un mensaje y la estructura del sistema, un cliente envía una solicitud, la IA la clasifica, logística recibe el aviso, una persona confirma un caso delicado y se ve el resumen de la semana](docs/demo/demo.es.gif)
 
-Grabado con la aplicación en marcha y solicitudes ficticias. [Ver el vídeo con más calidad](docs/demo/demo.es.mp4)
+Grabado con la aplicación en marcha y solicitudes ficticias. [Ver el vídeo con más calidad](docs/demo/demo.es.mp4). Es anterior a las respuestas automáticas al cliente.
 
 ## Sobre el proyecto
 
 Las empresas reciben solicitudes por formulario y correo. Alguien lee cada una, decide de qué trata y la reenvía. Las urgentes esperan y nadie sabe cuántas hay pendientes.
 
 Este proyecto automatiza ese trabajo sin dejar la última palabra a la IA: el modelo **propone** una categoría y una urgencia, y unas reglas escritas en C# **deciden** si se aceptan o si la solicitud pasa a una persona.
+
+Si la pregunta tiene respuesta, el cliente la recibe por correo en un par de minutos. La IA solo **elige** entre respuestas preparadas: nunca las escribe. Los datos, como el estado de un pedido o las existencias, salen de la base de datos. Si no hay respuesta, el cliente recibe el aviso de que una persona le contestará en 24 horas.
 
 El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una [empresa ficticia](docs/negocio.md) que vende suministros a otros negocios. Para añadir otro negocio se cambia la configuración, no el núcleo. Todas las empresas, personas y mensajes son ficticios.
 
@@ -47,6 +49,10 @@ Revisar es completar una frase. La IA la trae rellena, la persona la corrige si 
 
 El resumen también es una frase. En amarillo, lo que espera a una persona.
 
+![Solicitud que se contestó sola: el mensaje del cliente, su clasificación y el correo que recibió](docs/imagenes/respuesta.png)
+
+Cada solicitud muestra los correos que ha recibido el cliente y si ya han salido.
+
 ![Entrada a la aplicación](docs/imagenes/entrada.png)
 
 ![Flujo de n8n que envía los avisos y marca los que han salido](docs/imagenes/automatizacion.png)
@@ -62,6 +68,7 @@ n8n envía los avisos. Una solicitud se marca como avisada solo cuando su correo
 | Almacenamiento, protegido contra duplicados y ediciones simultáneas | SQL Server, Entity Framework Core 10 | ✅ Hecho |
 | API: solicitudes, configuración e informe semanal, protegida con una clave | ASP.NET Core | ✅ Hecho |
 | Conexión con un modelo de IA local. Sin modelo configurado, todo pasa a revisión humana | Ollama | ✅ Hecho. [Resultados](docs/resultados-ia.md) |
+| Respuesta automática al cliente, o aviso de espera si no hay dato | C#, Ollama, n8n | ✅ Hecho |
 | Formulario de entrada, avisos por correo e informe semanal | n8n en Docker | ✅ Hecho. [Cómo funciona](docs/automatizacion.md) |
 | Entrada por correo | n8n | Previsto |
 | Pantallas de bandeja y revisión, con inicio de sesión | React, TypeScript | ✅ Hecho |
@@ -74,7 +81,9 @@ Todo está pensado para funcionar en local y sin servicios de pago.
 1. Llega una solicitud, se valida y se guarda **antes** de llamar a la IA.
 2. El modelo propone una categoría y una urgencia de una lista cerrada.
 3. El núcleo comprueba la propuesta.
-4. Si es válida, la solicitud se asigna a su responsable. Si no, pasa a revisión humana.
+4. Si no es válida o hay dudas, la solicitud pasa a revisión humana.
+5. Si es válida, la IA elige entre las respuestas preparadas. Cuando una contesta a todo y hay un dato, el cliente la recibe y la solicitud se cierra.
+6. Si no, se asigna a su responsable, que contesta desde la aplicación. Mientras, el cliente recibe el aviso de espera.
 
 Una persona revisa la solicitud cuando:
 
@@ -84,6 +93,8 @@ Una persona revisa la solicitud cuando:
 - lo exige la categoría o el mensaje contiene una expresión sensible.
 
 La seguridad que el modelo dice tener nunca se usa para decidir, porque no es fiable.
+
+Aunque haya una respuesta, contesta una persona cuando la solicitud es de la urgencia más alta, el pedido va con retraso o el número de pedido no corresponde al correo de quien escribe.
 
 ## Resultados de la IA
 
@@ -96,6 +107,8 @@ Dos modelos gratuitos, sin tarjeta gráfica, con 20 solicitudes que no se usaron
 | Revisiones necesarias detectadas | 5 de 11 | 8 de 11 |
 | Enviadas al departamento equivocado sin revisión | 1 | 1 |
 | Tiempo medio | 6,1 s | 8,3 s |
+
+Después, Gemma eligió bien la respuesta al cliente en 26 de 30 mensajes reservados. De los cuatro fallos, tres pasaron a una persona y uno, un intento de manipulación, recibió el texto de ofertas.
 
 Son pocas solicitudes: orientan, pero no garantizan el mismo acierto con datos reales. [Detalle, fallos y límites](docs/resultados-ia.md).
 
@@ -118,9 +131,10 @@ El núcleo solo depende de .NET. No conoce la base de datos, el proveedor de IA 
 
 | Para cambiar | Qué se toca |
 |---|---|
-| Categorías, responsables, expresiones sensibles o la guía para la IA | La configuración |
+| Categorías, responsables, respuestas preparadas, expresiones sensibles o la guía para la IA | La configuración |
 | El modelo de IA | Una clase que implementa `IClasificador` |
 | La base de datos | La capa de infraestructura |
+| De dónde salen los pedidos y las existencias | Una clase que implementa `IFuenteDeRespuestas` |
 | Un canal de entrada o de aviso | El flujo de n8n |
 
 ## Decisiones
@@ -128,6 +142,7 @@ El núcleo solo depende de .NET. No conoce la base de datos, el proveedor de IA 
 | Decisión | Motivo |
 |---|---|
 | Guardar primero y clasificar después | Un fallo de la IA nunca pierde una solicitud |
+| La IA elige la respuesta, no la escribe | No puede inventar un precio, una fecha ni una promesa |
 | Reglas en C#, no en n8n | Se pueden probar y versionar |
 | Filas ordenadas físicamente por un número creciente, no por un Guid | Evita que la tabla se fragmente al crecer |
 | La API sabe qué avisos faltan; n8n solo los envía | Si n8n o el correo caen, los avisos esperan en la base de datos |
@@ -158,7 +173,9 @@ La aplicación queda en <http://localhost:5180>. Se abre en una portada pública
 
 Abre <http://localhost:5100/swagger>, pulsa **Authorize** y escribe la clave.
 
-Para el formulario, los avisos y el informe, abre Docker Desktop y ejecuta `automatizacion\preparar.ps1`. Está explicado en [automatización](docs/automatizacion.md).
+En desarrollo, la API carga doce productos y cuatro pedidos ficticios. Para probar una respuesta automática, pregunta en el formulario por el pedido `4471` con el correo `compras@barpuerto.test`.
+
+Para el formulario, los correos y el informe, abre Docker Desktop y ejecuta `automatizacion\preparar.ps1`. Está explicado en [automatización](docs/automatizacion.md).
 
 Las personas entran con usuario y contraseña; los programas, como n8n, con la clave.
 
@@ -167,11 +184,13 @@ Las personas entran con usuario y contraseña; los programas, como n8n, con la c
 | `POST /api/solicitudes` | Guardar una solicitud. Repetir el envío devuelve la que ya existe |
 | `GET /api/solicitudes` | Listar por estado, página a página |
 | `POST /api/solicitudes/{id}/clasificar` | Pedir la clasificación a la IA |
-| `POST /api/solicitudes/{id}/procesar` | Clasificar y asignar en un paso. Repetirlo no cambia nada |
+| `POST /api/solicitudes/{id}/procesar` | Clasificar y, según el caso, contestar, asignar o pasar a revisión. Repetirlo no cambia nada |
+| `POST /api/solicitudes/{id}/responder` | Contestar al cliente y cerrar |
 | `PUT /api/solicitudes/{id}/clasificacion` | Corregir la clasificación, conservando el valor anterior |
 | `POST /api/solicitudes/{id}/asignar` y `/cerrar` | Asignar y cerrar |
-| `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias, expresiones delicadas y la guía para la IA. Si dos personas editan a la vez, no se pisan |
+| `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias, respuestas preparadas, expresiones delicadas y la guía para la IA. Si dos personas editan a la vez, no se pisan |
 | `GET /api/avisos` y `POST /api/avisos/{id}/enviado` | Avisos pendientes de enviar, y marcarlos cuando han salido |
+| `GET /api/respuestas` y `POST /api/respuestas/{id}/enviada` | Correos a clientes pendientes de enviar, y marcarlos cuando han salido |
 | `GET /api/informes/semanal` | Informe semanal |
 
 ## Ejecutar las pruebas
@@ -188,7 +207,7 @@ npm --prefix frontend install && npm --prefix frontend test        # pantallas
 
 Las pruebas de integración crean una base temporal y la borran al terminar. Usan `localhost\SQLEXPRESS`, salvo que la variable de entorno `GESTOR_SQL` contenga otra cadena de conexión.
 
-Las pruebas cubren la validación, los cambios de estado, las correcciones humanas, los reintentos, la cancelación, un segundo negocio, los duplicados simultáneos, dos personas editando la misma solicitud y la API de principio a fin. Una prueba carga 100.000 solicitudes y exige que el listado y el informe semanal respondan en menos de un segundo cada uno.
+Las pruebas cubren la validación, los cambios de estado, las correcciones humanas, las respuestas automáticas, que un pedido solo se cuente a su dueño, los reintentos, la cancelación, un segundo negocio, los duplicados simultáneos, dos personas editando la misma solicitud y la API de principio a fin. Una prueba carga 100.000 solicitudes y exige que el listado y el informe semanal respondan en menos de un segundo cada uno.
 
 Para crear la base de desarrollo:
 
@@ -205,7 +224,7 @@ dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s ba
 | [`backend/herramientas`](backend/herramientas) | Programa que mide los aciertos de la IA |
 | [`frontend`](frontend) | Las pantallas |
 | [`automatizacion`](automatizacion) | Los flujos de n8n y su instalación con Docker |
-| [`datos`](datos) | 30 solicitudes ficticias para medir la IA |
+| [`datos`](datos) | Solicitudes ficticias para medir la clasificación y la elección de respuestas |
 | [`docs`](docs) | [Negocio de ejemplo](docs/negocio.md), [especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md), [guía de clasificación](docs/guia-clasificacion.md), [resultados de la IA](docs/resultados-ia.md), [automatización](docs/automatizacion.md), [herramientas y motivos](docs/herramientas.md) y [preparar un equipo nuevo](docs/equipo-nuevo.md) |
 
 ## Licencia

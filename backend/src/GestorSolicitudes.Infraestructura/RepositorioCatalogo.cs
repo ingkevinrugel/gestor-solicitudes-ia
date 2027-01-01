@@ -32,6 +32,14 @@ internal sealed class GuiaGuardada
     public required string Texto { get; init; }
 }
 
+internal sealed class RespuestaGuardada
+{
+    public required string Codigo { get; init; }
+    public required string Cuando { get; init; }
+    public required string Texto { get; init; }
+    public int Orden { get; init; }
+}
+
 public sealed class RepositorioCatalogo(GestorContexto contexto)
 {
     public Task<bool> ExisteAsync(CancellationToken cancelacion = default) =>
@@ -43,16 +51,18 @@ public sealed class RepositorioCatalogo(GestorContexto contexto)
         var urgencias = await contexto.Set<UrgenciaGuardada>().AsNoTracking().OrderBy(u => u.Orden).ToListAsync(cancelacion);
         var expresiones = await contexto.Set<ExpresionGuardada>().AsNoTracking().OrderBy(e => e.Id).ToListAsync(cancelacion);
         var guia = await contexto.Set<GuiaGuardada>().AsNoTracking().OrderBy(g => g.Id).FirstOrDefaultAsync(cancelacion);
+        var respuestas = await contexto.Set<RespuestaGuardada>().AsNoTracking().OrderBy(r => r.Orden).ToListAsync(cancelacion);
         return new Catalogo(
             categorias.Select(c => new Categoria(c.Codigo, c.Responsable, c.ExigeRevision)),
             urgencias.Select(u => u.Codigo),
             expresiones.Select(e => e.Texto),
-            guia?.Texto);
+            guia?.Texto,
+            respuestas.Select(r => new RespuestaPreparada(r.Codigo, r.Cuando, r.Texto)));
     }
 
     /// <summary>Cambia cuando cambia cualquier dato del catálogo.</summary>
     public static string Version(Catalogo c) => Convert.ToHexString(SHA256.HashData(
-        JsonSerializer.SerializeToUtf8Bytes(new { c.Categorias, c.Urgencias, c.ExpresionesDeRevision, c.Guia })));
+        JsonSerializer.SerializeToUtf8Bytes(new { c.Categorias, c.Urgencias, c.ExpresionesDeRevision, c.Guia, c.Respuestas })));
 
     /// <summary>Sustituye todo el catálogo, o nada si falla.</summary>
     /// <param name="version">La del catálogo que se editó. Sin ella no se comprueba si otra persona lo cambió.</param>
@@ -69,6 +79,7 @@ public sealed class RepositorioCatalogo(GestorContexto contexto)
         await contexto.Set<UrgenciaGuardada>().ExecuteDeleteAsync(cancelacion);
         await contexto.Set<ExpresionGuardada>().ExecuteDeleteAsync(cancelacion);
         await contexto.Set<GuiaGuardada>().ExecuteDeleteAsync(cancelacion);
+        await contexto.Set<RespuestaGuardada>().ExecuteDeleteAsync(cancelacion);
         contexto.AddRange(catalogo.Categorias.Select((c, i) => new CategoriaGuardada
         {
             Codigo = c.Codigo, Responsable = c.Responsable, ExigeRevision = c.ExigeRevision, Orden = i
@@ -76,6 +87,10 @@ public sealed class RepositorioCatalogo(GestorContexto contexto)
         contexto.AddRange(catalogo.Urgencias.Select((u, i) => new UrgenciaGuardada { Codigo = u, Orden = i }));
         contexto.AddRange(catalogo.ExpresionesDeRevision.Select(e => new ExpresionGuardada { Texto = e }));
         contexto.Add(new GuiaGuardada { Texto = catalogo.Guia });
+        contexto.AddRange(catalogo.Respuestas.Select((r, i) => new RespuestaGuardada
+        {
+            Codigo = r.Codigo, Cuando = r.Cuando, Texto = r.Texto, Orden = i
+        }));
         await contexto.SaveChangesAsync(cancelacion);
         await transaccion.CommitAsync(cancelacion);
     }

@@ -80,6 +80,80 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
                     b.ToTable("GuiaClasificacion", (string)null);
                 });
 
+            modelBuilder.Entity("GestorSolicitudes.Infraestructura.Pedido", b =>
+                {
+                    b.Property<string>("Numero")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateOnly>("LlegadaPrevista")
+                        .HasColumnType("date");
+
+                    b.HasKey("Numero");
+
+                    b.ToTable("Pedidos", (string)null);
+                });
+
+            modelBuilder.Entity("GestorSolicitudes.Infraestructura.Producto", b =>
+                {
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Existencias")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("Precio")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateOnly?>("Reposicion")
+                        .HasColumnType("date");
+
+                    b.HasKey("Codigo");
+
+                    b.ToTable("Productos", (string)null);
+                });
+
+            modelBuilder.Entity("GestorSolicitudes.Infraestructura.RespuestaGuardada", b =>
+                {
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Cuando")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Codigo");
+
+                    b.ToTable("RespuestasPreparadas", (string)null);
+                });
+
             modelBuilder.Entity("GestorSolicitudes.Infraestructura.UrgenciaGuardada", b =>
                 {
                     b.Property<string>("Codigo")
@@ -314,9 +388,55 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
                                 .HasForeignKey("SolicitudId");
                         });
 
+                    b.OwnsMany("GestorSolicitudes.Nucleo.MensajeAlCliente", "Mensajes", b1 =>
+                        {
+                            b1.Property<long>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("bigint");
+
+                            SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<long>("Id"));
+
+                            b1.Property<string>("Autor")
+                                .HasMaxLength(320)
+                                .HasColumnType("nvarchar(320)");
+
+                            b1.Property<DateTimeOffset?>("EnviadoEn")
+                                .HasColumnType("datetimeoffset");
+
+                            b1.Property<DateTimeOffset>("Fecha")
+                                .HasColumnType("datetimeoffset");
+
+                            b1.Property<Guid>("SolicitudId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Texto")
+                                .IsRequired()
+                                .HasMaxLength(4000)
+                                .HasColumnType("nvarchar(4000)");
+
+                            b1.Property<string>("Tipo")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("SolicitudId");
+
+                            b1.HasIndex(new[] { "Id" }, "IX_MensajesCliente_Pendientes")
+                                .HasFilter("[EnviadoEn] IS NULL");
+
+                            b1.ToTable("MensajesCliente", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("SolicitudId");
+                        });
+
                     b.Navigation("Cambios");
 
                     b.Navigation("Intentos");
+
+                    b.Navigation("Mensajes");
                 });
 #pragma warning restore 612, 618
         }

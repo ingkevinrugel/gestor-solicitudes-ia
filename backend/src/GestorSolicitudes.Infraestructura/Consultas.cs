@@ -17,10 +17,14 @@ public sealed record TotalPorDia(DateOnly Dia, int Total);
 /// <param name="Pendientes">Solicitudes sin cerrar ahora mismo, de cualquier semana.</param>
 /// <param name="Corregidas">Solicitudes que una persona corrigió durante la semana, aunque llegaran antes.</param>
 /// <param name="ResueltasPorIA">De las recibidas, las que se clasificaron sin que interviniera nadie.</param>
+/// <param name="ContestadasSolas">De las recibidas, las que se contestaron al cliente sin que interviniera nadie.</param>
 /// <param name="DecididasPorPersonas">De las recibidas, las que una persona corrigió o confirmó.</param>
 public sealed record InformeSemanal(
     DateOnly Desde, DateOnly Hasta, int Recibidas, IReadOnlyList<TotalPorCategoria> PorCategoria, int Pendientes, int Corregidas,
-    IReadOnlyList<TotalPorDia> PorDia, int ResueltasPorIA, int DecididasPorPersonas);
+    IReadOnlyList<TotalPorDia> PorDia, int ResueltasPorIA, int DecididasPorPersonas, int ContestadasSolas);
+
+/// <summary>Correo al cliente que falta por enviar.</summary>
+public sealed record RespuestaPendiente(long Id, string Correo, TipoMensaje Tipo, string Texto);
 
 /// <summary>Lecturas que SQL Server resuelve sin cargar las solicitudes completas en memoria.</summary>
 public sealed class Consultas(GestorContexto contexto)
@@ -28,16 +32,23 @@ public sealed class Consultas(GestorContexto contexto)
     public const int LimiteMaximo = 200;
     private const int LongitudExtracto = 200;
 
-    /// <summary>De la más antigua a la más reciente. El cursor evita recorrer las páginas anteriores.</summary>
-    public async Task<Pagina> ListarAsync(EstadoSolicitud? estado, long despuesDe, int limite, CancellationToken cancelacion = default)
+    /// <summary>De la más antigua a la más reciente, o al revés. El cursor evita recorrer las páginas anteriores.</summary>
+    public async Task<Pagina> ListarAsync(
+        EstadoSolicitud? estado, long despuesDe, int limite, bool recientes = false, CancellationToken cancelacion = default)
     {
         limite = Math.Clamp(limite, 1, LimiteMaximo);
-        var consulta = contexto.Solicitudes.AsNoTracking().Where(s => EF.Property<long>(s, "Secuencia") > despuesDe);
+        var consulta = contexto.Solicitudes.AsNoTracking();
+        if (!recientes)
+            consulta = consulta.Where(s => EF.Property<long>(s, "Secuencia") > despuesDe);
+        else if (despuesDe > 0)
+            consulta = consulta.Where(s => EF.Property<long>(s, "Secuencia") < despuesDe);
         if (estado is not null)
             consulta = consulta.Where(s => s.Estado == estado);
 
-        var filas = await consulta
-            .OrderBy(s => EF.Property<long>(s, "Secuencia"))
+        var ordenada = recientes
+            ? consulta.OrderByDescending(s => EF.Property<long>(s, "Secuencia"))
+            : consulta.OrderBy(s => EF.Property<long>(s, "Secuencia"));
+        var filas = await ordenada
             .Take(limite + 1)
             .Select(s => new
             {
@@ -60,6 +71,14 @@ public sealed class Consultas(GestorContexto contexto)
             .Select(s => new ResumenSolicitud(
                 s.Id, s.Canal, s.Contacto, s.Mensaje.Substring(0, LongitudExtracto), s.RecibidaEn, s.Estado,
                 s.Categoria, s.Urgencia, s.MotivoRevision, s.Responsable, s.PosibleDuplicadoDe))
+            .ToListAsync(cancelacion);
+
+    public async Task<IReadOnlyList<RespuestaPendiente>> RespuestasPendientesAsync(int limite, CancellationToken cancelacion = default) =>
+        await contexto.Solicitudes.AsNoTracking()
+            .SelectMany(s => s.Mensajes.Where(m => m.EnviadoEn == null), (s, m) => new { s.Contacto, Mensaje = m })
+            .OrderBy(x => x.Mensaje.Id)
+            .Take(Math.Clamp(limite, 1, LimiteMaximo))
+            .Select(x => new RespuestaPendiente(x.Mensaje.Id, x.Contacto, x.Mensaje.Tipo, x.Mensaje.Texto))
             .ToListAsync(cancelacion);
 
     /// <summary>Incluye los estados sin ninguna solicitud.</summary>
@@ -88,6 +107,7 @@ public sealed class Consultas(GestorContexto contexto)
         var resueltasPorIA = await deLaSemana.CountAsync(
             s => s.Estado != EstadoSolicitud.Recibida && s.Estado != EstadoSolicitud.EnRevision && !s.Cambios.Any(), cancelacion);
         var decididas = await deLaSemana.CountAsync(s => s.Cambios.Any(), cancelacion);
+        var contestadas = await deLaSemana.CountAsync(s => s.Mensajes.Any(m => m.Tipo == TipoMensaje.Automatica), cancelacion);
 
         // Día a día, porque con el cambio de hora un día puede tener 23 o 25 horas.
         var porDia = new List<TotalPorDia>();
@@ -100,7 +120,7 @@ public sealed class Consultas(GestorContexto contexto)
         return new InformeSemanal(
             lunes, lunes.AddDays(6), porCategoria.Sum(c => c.Total),
             [.. porCategoria.OrderByDescending(c => c.Total).ThenBy(c => c.Categoria)], pendientes, corregidas,
-            porDia, resueltasPorIA, decididas);
+            porDia, resueltasPorIA, decididas, contestadas);
 
         DateTimeOffset Medianoche(DateOnly fecha)
         {

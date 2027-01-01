@@ -1,14 +1,15 @@
 import type { Estado, Motivo } from './api';
 
-export interface Filtro { ruta: string; estado: Estado | null; nombre: string; vacio: string }
+export interface Filtro { ruta: string; estado: Estado | null; nombre: string; vacio: string; recientes?: boolean }
 
+/** Lo que espera una decisión va de lo más antiguo a lo más nuevo. El resto, con lo último primero. */
 export const filtros: Filtro[] = [
   { ruta: 'revisar', estado: 'EnRevision', nombre: 'Por revisar', vacio: 'Nada por revisar. Las solicitudes que la IA no pueda resolver aparecerán aquí.' },
   { ruta: 'nuevas', estado: 'Recibida', nombre: 'Sin clasificar', vacio: 'No hay solicitudes sin clasificar.' },
   { ruta: 'clasificadas', estado: 'Clasificada', nombre: 'Por asignar', vacio: 'No hay solicitudes esperando a que las asignes.' },
-  { ruta: 'asignadas', estado: 'Asignada', nombre: 'Asignadas', vacio: 'Ningún departamento tiene solicitudes abiertas.' },
-  { ruta: 'cerradas', estado: 'Cerrada', nombre: 'Cerradas', vacio: 'Todavía no se ha cerrado ninguna solicitud.' },
-  { ruta: 'todas', estado: null, nombre: 'Todas', vacio: 'Todavía no ha llegado ninguna solicitud.' },
+  { ruta: 'asignadas', estado: 'Asignada', nombre: 'Asignadas', recientes: true, vacio: 'Ningún departamento tiene solicitudes abiertas.' },
+  { ruta: 'cerradas', estado: 'Cerrada', nombre: 'Cerradas', recientes: true, vacio: 'Todavía no se ha cerrado ninguna solicitud.' },
+  { ruta: 'todas', estado: null, nombre: 'Todas', recientes: true, vacio: 'Todavía no ha llegado ninguna solicitud.' },
 ];
 
 export const nombreEstado: Record<Estado, string> = {

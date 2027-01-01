@@ -13,6 +13,7 @@ const aCatalogo = ({ expresiones, ...resto }: Borrador): Catalogo => ({
   ...resto,
   categorias: resto.categorias.map((c) => ({ ...c, codigo: c.codigo.trim() })),
   urgencias: resto.urgencias.map((u) => u.trim()),
+  respuestas: resto.respuestas.map((r) => ({ ...r, codigo: r.codigo.trim() })),
   expresionesDeRevision: expresiones.split('\n').map((e) => e.trim()).filter(Boolean),
 });
 
@@ -36,7 +37,7 @@ export function Configuracion({ borrador, alEditar }: { borrador: Borrador | nul
     return <main className="trabajo hoja"><h1>Configuración</h1>{catalogo.isError && <p className="error" role="alert">{catalogo.error.message}</p>}</main>;
 
   const actual = borrador ?? aBorrador(catalogo.data);
-  const { categorias, urgencias } = actual;
+  const { categorias, urgencias, respuestas } = actual;
   const sinExplicar = categorias.map((c) => c.codigo.trim()).filter((c) => c && !actual.guia.toLowerCase().includes(c.toLowerCase()));
 
   function editar(cambio: Partial<Borrador>) {
@@ -45,6 +46,9 @@ export function Configuracion({ borrador, alEditar }: { borrador: Borrador | nul
   }
   const editarCategoria = (i: number, cambio: Partial<Catalogo['categorias'][number]>) =>
     editar({ categorias: categorias.map((c, j) => (j === i ? { ...c, ...cambio } : c)) });
+
+  const editarRespuesta = (i: number, cambio: Partial<Catalogo['respuestas'][number]>) =>
+    editar({ respuestas: respuestas.map((r, j) => (j === i ? { ...r, ...cambio } : r)) });
 
   function enviar(evento: FormEvent) {
     evento.preventDefault();
@@ -99,6 +103,21 @@ export function Configuracion({ borrador, alEditar }: { borrador: Borrador | nul
           <textarea aria-label="Guía para la IA" rows={16} maxLength={LONGITUD_GUIA} value={actual.guia} onChange={(e) => editar({ guia: e.target.value })} />
           <p className="ayuda">{actual.guia.length.toLocaleString('es')} de {LONGITUD_GUIA.toLocaleString('es')} caracteres</p>
           {sinExplicar.length > 0 && <p className="nota">La guía no menciona {enumerar(sinExplicar)}. La IA solo se guiará por el nombre.</p>}
+        </Apartado>
+
+        <Apartado titulo="Respuestas preparadas" ayuda="La IA envía una cuando contesta a todo lo que pide el cliente. Nunca cambia el texto.">
+          <ul className="renglones respuestas">
+            {respuestas.map((r, i) => (
+              <li key={i} className="renglon">
+                <input aria-label="Nombre de la respuesta" placeholder="Nombre" value={r.codigo} required maxLength={100} onChange={(e) => editarRespuesta(i, { codigo: e.target.value })} />
+                <input aria-label={`Cuándo enviar ${r.codigo || 'la respuesta nueva'}`} placeholder="Cuándo enviarla: pregunta por…" value={r.cuando} required maxLength={300} onChange={(e) => editarRespuesta(i, { cuando: e.target.value })} />
+                <Quitar nombre={r.codigo} visible alQuitar={() => editar({ respuestas: respuestas.filter((_, j) => j !== i) })} />
+                <textarea aria-label={`Texto de ${r.codigo || 'la respuesta nueva'}`} placeholder="Texto que recibe el cliente" rows={2} value={r.texto} required maxLength={2_000} onChange={(e) => editarRespuesta(i, { texto: e.target.value })} />
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="boton secundario" onClick={() => editar({ respuestas: [...respuestas, { codigo: '', cuando: '', texto: '' }] })}>Añadir respuesta</button>
+          <p className="ayuda">Las preguntas sobre pedidos y productos no van aquí: se contestan con los datos de la empresa. Sin respuesta, el cliente recibe el aviso de que le contestará una persona.</p>
         </Apartado>
 
         {(borrador || guardar.isSuccess) && (

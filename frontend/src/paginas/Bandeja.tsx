@@ -9,8 +9,8 @@ export function Bandeja() {
   const navegar = useNavigate();
   const filtro = filtros.find((f) => f.ruta === ruta);
   const lista = useInfiniteQuery({
-    queryKey: ['lista', filtro?.estado],
-    queryFn: ({ pageParam }) => api.listar(filtro!.estado, pageParam),
+    queryKey: ['lista', filtro?.ruta],
+    queryFn: ({ pageParam }) => api.listar(filtro!.estado, filtro!.recientes ?? false, pageParam),
     initialPageParam: 0,
     getNextPageParam: (pagina) => pagina.siguiente,
     refetchInterval: 30_000,

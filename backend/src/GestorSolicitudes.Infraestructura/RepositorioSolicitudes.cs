@@ -9,6 +9,9 @@ public sealed class RepositorioSolicitudes(GestorContexto contexto) : IRepositor
     public Task<Solicitud?> BuscarAsync(Guid id, CancellationToken cancelacion = default) =>
         contexto.Solicitudes.AsSplitQuery().FirstOrDefaultAsync(s => s.Id == id, cancelacion);
 
+    public Task<Solicitud?> BuscarPorMensajeAsync(long mensaje, CancellationToken cancelacion = default) =>
+        contexto.Solicitudes.AsSplitQuery().FirstOrDefaultAsync(s => s.Mensajes.Any(m => m.Id == mensaje), cancelacion);
+
     public Task<Solicitud?> BuscarPorEnvioAsync(string canal, string idExterno, CancellationToken cancelacion = default) =>
         contexto.Solicitudes.AsSplitQuery().FirstOrDefaultAsync(s => s.Canal == canal && s.IdExterno == idExterno, cancelacion);
 

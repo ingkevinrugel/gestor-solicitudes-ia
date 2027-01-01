@@ -3,6 +3,11 @@ import { useState } from 'react';
 /** Mensajes ya clasificados por la IA real. La portada no la llama. */
 const ejemplos = [
   {
+    mensaje: '¿Dónde está mi pedido 4471?',
+    propuesta: 'Retraso, media', reglas: 'Tiene respuesta', motivo: 'El pedido es suyo y va a tiempo',
+    destino: 'El cliente', aviso: 'Recibe la fecha por correo',
+  },
+  {
     mensaje: 'Mi pedido tenía que llegar el lunes y todavía no ha llegado.',
     propuesta: 'Retraso, media', reglas: 'Puede ir sola', motivo: 'No hay dudas ni nada delicado',
     destino: 'Logística', aviso: 'Recibe el aviso por correo',

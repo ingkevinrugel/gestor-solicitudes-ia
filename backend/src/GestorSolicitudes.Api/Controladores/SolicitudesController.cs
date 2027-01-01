@@ -25,11 +25,12 @@ public sealed class SolicitudesController(
         return resultado.YaExistia ? Ok(detalle) : CreatedAtAction(nameof(Ver), new { id = detalle.Id }, detalle);
     }
 
-    /// <summary>Lista por orden de llegada. Para la página siguiente, envía «siguiente» en «despuesDe».</summary>
+    /// <summary>Lista por orden de llegada, o con las últimas primero si se pide «recientes». Para la página siguiente, envía «siguiente» en «despuesDe».</summary>
     [HttpGet]
     public Task<Pagina> Listar(
-        [FromServices] Consultas consultas, EstadoSolicitud? estado, long despuesDe = 0, int limite = 50, CancellationToken cancelacion = default) =>
-        consultas.ListarAsync(estado, despuesDe, limite, cancelacion);
+        [FromServices] Consultas consultas, EstadoSolicitud? estado, long despuesDe = 0, int limite = 50, bool recientes = false,
+        CancellationToken cancelacion = default) =>
+        consultas.ListarAsync(estado, despuesDe, limite, recientes, cancelacion);
 
     /// <summary>Cuántas solicitudes hay en cada estado.</summary>
     [HttpGet("totales")]
@@ -47,11 +48,12 @@ public sealed class SolicitudesController(
         CambiarAsync(id, (solicitud, catalogo) => servicio.ClasificarAsync(solicitud, catalogo, cancelacion), cancelacion);
 
     /// <summary>
-    /// Clasifica y, si no hace falta una persona, asigna. Lo usa la automatización: si ya estaba procesada, no cambia nada.
+    /// Clasifica y contesta al cliente si hay un dato para hacerlo. Si no, la asigna o la deja en revisión, y avisa al cliente de la espera.
+    /// Lo usa la automatización: si ya estaba procesada, no cambia nada.
     /// </summary>
     [HttpPost("{id:guid}/procesar")]
     public async Task<ActionResult<DetalleSolicitud>> Procesar(
-        Guid id, [FromServices] ServicioClasificacion servicio, CancellationToken cancelacion)
+        Guid id, [FromServices] ServicioClasificacion servicio, [FromServices] ServicioRespuestas respuestas, CancellationToken cancelacion)
     {
         await TurnoDeProcesar.WaitAsync(cancelacion);
         try
@@ -60,7 +62,7 @@ public sealed class SolicitudesController(
             {
                 if (solicitud.Estado != EstadoSolicitud.Recibida) return;
                 await servicio.ClasificarAsync(solicitud, catalogo, cancelacion);
-                if (solicitud.Estado == EstadoSolicitud.Clasificada) solicitud.Asignar(catalogo);
+                await respuestas.ResolverAsync(solicitud, catalogo, cancelacion);
             }, cancelacion);
         }
         finally
@@ -82,6 +84,15 @@ public sealed class SolicitudesController(
     [HttpPost("{id:guid}/asignar")]
     public Task<ActionResult<DetalleSolicitud>> Asignar(Guid id, CancellationToken cancelacion) =>
         CambiarAsync(id, (solicitud, catalogo) => { solicitud.Asignar(catalogo); return Task.CompletedTask; }, cancelacion);
+
+    /// <summary>Una persona contesta al cliente por correo. Con eso, la solicitud queda cerrada.</summary>
+    [HttpPost("{id:guid}/responder")]
+    public Task<ActionResult<DetalleSolicitud>> Responder(Guid id, Respuesta datos, CancellationToken cancelacion) =>
+        CambiarAsync(id, (solicitud, _) =>
+        {
+            solicitud.Responder(datos.Texto, Sesiones.Persona(User, datos.Persona), reloj.GetUtcNow());
+            return Task.CompletedTask;
+        }, cancelacion);
 
     [HttpPost("{id:guid}/cerrar")]
     public Task<ActionResult<DetalleSolicitud>> Cerrar(Guid id, CancellationToken cancelacion) =>

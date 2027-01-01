@@ -28,7 +28,7 @@
       ],
       "parameters": {
         "formTitle": "Cuéntanos qué necesitas",
-        "formDescription": "Tu solicitud llega directamente a la persona que puede resolverla.",
+        "formDescription": "Si tenemos el dato, te contestamos al momento. Si no, te escribirá una persona.",
         "formFields": {
           "values": [
             {
@@ -125,7 +125,7 @@
         "operation": "completion",
         "respondWith": "text",
         "completionTitle": "Solicitud registrada",
-        "completionMessage": "Hemos guardado tu mensaje y lo atenderá la persona adecuada.",
+        "completionMessage": "Si nos has dejado un correo, en unos minutos recibirás la respuesta o el aviso de que te contestará una persona.",
         "options": {
           "customCss": ":root {\n  --font-family: 'Segoe UI', sans-serif;\n  --font-size-input: 16px;\n  --font-size-label: 15px;\n  --font-size-header: 26px;\n  --color-background: #05323a;\n  --color-header: #05323a;\n  --color-label: #05323a;\n  --color-input-text: #05323a;\n  --color-focus-border: #05323a;\n  --color-submit-btn-bg: #ffc91f;\n  --color-submit-btn-text: #05323a;\n  --color-required: #b3261e;\n}"
         }

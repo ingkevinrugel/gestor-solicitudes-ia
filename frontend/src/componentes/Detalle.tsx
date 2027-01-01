@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { api, type Catalogo, type Solicitud } from '../api';
+import { api, type Catalogo, type Mensaje, type Solicitud } from '../api';
 import { fechaCompleta, motivos, nombreEstado, segundos, texto } from '../textos';
 
 export function Detalle({ id, ruta, alTerminar }: { id: string; ruta: string; alTerminar: () => void }) {
-  const solicitud = useQuery({ queryKey: ['solicitud', id], queryFn: () => api.ver(id) });
+  const solicitud = useQuery({
+    queryKey: ['solicitud', id], queryFn: () => api.ver(id),
+    // El correo sale en menos de un minuto: así se ve cuándo ha salido.
+    refetchInterval: (consulta) => consulta.state.data?.mensajes.some((m) => !m.enviadoEn) ? 10_000 : false,
+  });
   const catalogo = useQuery({ queryKey: ['catalogo'], queryFn: api.catalogo, staleTime: 300_000 });
   const error = solicitud.error ?? catalogo.error;
 
@@ -30,8 +34,10 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
   const cliente = useQueryClient();
   const [categoria, setCategoria] = useState(s.categoria ?? '');
   const [urgencia, setUrgencia] = useState(s.urgencia ?? '');
+  const [respuesta, setRespuesta] = useState('');
   const responsable = catalogo.categorias.find((c) => c.codigo === categoria)?.responsable;
   const cambiada = categoria !== (s.categoria ?? '') || urgencia !== (s.urgencia ?? '');
+  const porResponder = s.estado === 'Asignada' && !cambiada;
   const ultimo = s.intentos.at(-1);
 
   const accion = useMutation({
@@ -64,7 +70,10 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
       <section className="decision" data-espera={s.estado === 'EnRevision'} aria-label="Clasificación">
         {s.motivoRevision && <p className="motivo">{motivos[s.motivoRevision]}</p>}
         {s.estado === 'Cerrada' ? (
-          <p className="frase">Categoría <strong>{texto(categoria)}</strong>, con urgencia <strong>{urgencia}</strong>. La atendió <strong>{texto(s.responsable ?? '')}</strong>.</p>
+          <p className="frase">
+            Categoría <strong>{texto(categoria)}</strong>, con urgencia <strong>{urgencia}</strong>.{' '}
+            {s.mensajes.some((m) => m.tipo === 'Automatica') ? 'Se contestó sola.' : <>La atendió <strong>{texto(s.responsable ?? '')}</strong>.</>}
+          </p>
         ) : (
           <p className="frase">
             Categoría{' '}
@@ -75,11 +84,23 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
           </p>
         )}
 
+        {porResponder && (s.admiteRespuesta ? (
+          <label className="respuesta">
+            Tu respuesta para {s.contacto}
+            <textarea rows={5} maxLength={4_000} value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />
+          </label>
+        ) : <p>El cliente no dejó un correo. Llámale y después cierra la solicitud.</p>)}
+
         {accion.isError && <p className="error" role="alert">{accion.error.message}</p>}
         <div className="acciones">
-          {s.estado === 'Asignada' && !cambiada && (
-            <button className="boton" disabled={accion.isPending} onClick={() => accion.mutate({ paso: () => api.cerrar(s.id), termina: true })}>
-              Cerrar solicitud
+          {porResponder && s.admiteRespuesta && (
+            <button className="boton" disabled={accion.isPending || !respuesta.trim()} onClick={() => accion.mutate({ paso: () => api.responder(s.id, respuesta), termina: true })}>
+              Enviar respuesta y cerrar
+            </button>
+          )}
+          {porResponder && (
+            <button className={s.admiteRespuesta ? 'boton secundario' : 'boton'} disabled={accion.isPending} onClick={() => accion.mutate({ paso: () => api.cerrar(s.id), termina: true })}>
+              {s.admiteRespuesta ? 'Cerrar sin responder' : 'Cerrar solicitud'}
             </button>
           )}
           {s.estado !== 'Cerrada' && (s.estado !== 'Asignada' || cambiada) && (
@@ -94,6 +115,20 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
           )}
         </div>
       </section>
+
+      {s.mensajes.length > 0 && (
+        <section className="correos">
+          <h3>Correos al cliente</h3>
+          <ol>
+            {s.mensajes.map((m) => (
+              <li key={m.id}>
+                <p><strong>{titulo(m)}</strong> <span data-enviado={m.enviadoEn !== null}>{m.enviadoEn ? `Enviado el ${fechaCompleta(m.enviadoEn)}` : 'Pendiente de enviar'}</span></p>
+                <p className="correo">{m.texto}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {(ultimo || s.cambios.length > 0) && (
         <section className="historial">
@@ -115,6 +150,11 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
       )}
     </>
   );
+}
+
+function titulo({ tipo, autor }: Mensaje) {
+  if (tipo === 'Espera') return 'Aviso de que contestará una persona';
+  return tipo === 'Persona' ? `Respuesta de ${autor}` : `Respuesta automática (${autor})`;
 }
 
 function Hueco({ nombre, valor, opciones, alCambiar }: {

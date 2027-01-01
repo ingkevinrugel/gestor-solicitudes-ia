@@ -1,3 +1,5 @@
+using System.Net.Mail;
+
 namespace GestorSolicitudes.Nucleo;
 
 public enum EstadoSolicitud { Recibida, Clasificada, EnRevision, Asignada, Cerrada }
@@ -6,6 +8,28 @@ public sealed record CambioClasificacion(
     string Persona, DateTimeOffset Fecha,
     string? CategoriaAnterior, string? UrgenciaAnterior,
     string CategoriaNueva, string UrgenciaNueva);
+
+public enum TipoMensaje
+{
+    /// <summary>La eligió la IA y el dato salió de un sistema.</summary>
+    Automatica,
+    /// <summary>Dice al cliente que le contestará una persona.</summary>
+    Espera,
+    Persona
+}
+
+/// <summary>Correo al cliente, tal como se envía.</summary>
+public sealed class MensajeAlCliente
+{
+    public long Id { get; private set; }
+    public required TipoMensaje Tipo { get; init; }
+    public required string Texto { get; init; }
+    public required DateTimeOffset Fecha { get; init; }
+
+    /// <summary>La respuesta que eligió la IA, o la persona que lo escribió.</summary>
+    public string? Autor { get; init; }
+    public DateTimeOffset? EnviadoEn { get; internal set; }
+}
 
 public sealed record ResultadoCreacion(Solicitud? Solicitud, IReadOnlyList<string> Errores);
 
@@ -16,9 +40,11 @@ public sealed class Solicitud
 {
     public const int LongitudMaximaMensaje = 10_000;
     public const int LongitudMaximaDato = 320;
+    public const int LongitudMaximaRespuesta = 4_000;
 
     private readonly List<CambioClasificacion> _cambios = [];
     private readonly List<IntentoClasificacion> _intentos = [];
+    private readonly List<MensajeAlCliente> _mensajes = [];
 
     private Solicitud(string canal, string idExterno, string contacto, string mensaje, DateTimeOffset recibidaEn)
     {
@@ -38,6 +64,11 @@ public sealed class Solicitud
     public string Mensaje { get; }
     public DateTimeOffset RecibidaEn { get; }
 
+    /// <summary>El contacto, si es una dirección de correo. Con un teléfono no se puede contestar por escrito.</summary>
+    public string? Correo =>
+        Contacto.AsSpan().ContainsAny(" ,;<>\"\r\n") || !MailAddress.TryCreate(Contacto, out var correo) || !correo.Host.Contains('.')
+            ? null : Contacto;
+
     /// <summary>Igual cuando el mismo contacto repite el mismo texto.</summary>
     public string Huella { get; }
 
@@ -55,6 +86,7 @@ public sealed class Solicitud
 
     public IReadOnlyList<CambioClasificacion> Cambios => _cambios;
     public IReadOnlyList<IntentoClasificacion> Intentos => _intentos;
+    public IReadOnlyList<MensajeAlCliente> Mensajes => _mensajes;
 
     public static ResultadoCreacion Crear(
         string? canal, string? idExterno, string? contacto, string? mensaje, DateTimeOffset recibidaEn)
@@ -123,6 +155,41 @@ public sealed class Solicitud
             ?? throw new DatoNoValidoException($"La categoría «{Categoria}» ya no existe.");
         Estado = EstadoSolicitud.Asignada;
         AvisoPendiente = true;
+    }
+
+    /// <summary>La IA reconoció la pregunta y había un dato para contestarla: nadie tiene que atenderla.</summary>
+    public void ContestarSola(string respuesta, string texto, Catalogo catalogo, DateTimeOffset fecha)
+    {
+        Exigir(Estado == EstadoSolicitud.Clasificada, "contestar");
+        Agregar(TipoMensaje.Automatica, texto, respuesta, fecha);
+        Asignar(catalogo);
+        Cerrar();
+    }
+
+    public void AvisarDeEspera(string texto, DateTimeOffset fecha) => Agregar(TipoMensaje.Espera, texto, null, fecha);
+
+    /// <summary>Una persona contesta, y con eso la solicitud queda cerrada.</summary>
+    public void Responder(string? texto, string persona, DateTimeOffset fecha)
+    {
+        Exigir(Estado == EstadoSolicitud.Asignada, "contestar");
+        if (string.IsNullOrWhiteSpace(persona) || persona.Trim().Length > LongitudMaximaDato)
+            throw new DatoNoValidoException($"Hace falta el nombre de la persona, de hasta {LongitudMaximaDato} caracteres.");
+        Agregar(TipoMensaje.Persona, texto, persona.Trim(), fecha);
+        Cerrar();
+    }
+
+    public void MarcarEnviado(long mensaje, DateTimeOffset fecha)
+    {
+        if (_mensajes.Find(m => m.Id == mensaje) is { EnviadoEn: null } pendiente) pendiente.EnviadoEn = fecha;
+    }
+
+    private void Agregar(TipoMensaje tipo, string? texto, string? autor, DateTimeOffset fecha)
+    {
+        if (Correo is null)
+            throw new DatoNoValidoException("El cliente no dejó un correo. Llámale y cierra la solicitud.");
+        if (string.IsNullOrWhiteSpace(texto) || texto.Trim().Length > LongitudMaximaRespuesta)
+            throw new DatoNoValidoException($"La respuesta no puede estar vacía ni superar los {LongitudMaximaRespuesta} caracteres.");
+        _mensajes.Add(new() { Tipo = tipo, Texto = texto.Trim(), Autor = autor, Fecha = fecha });
     }
 
     public void Cerrar()

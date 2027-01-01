@@ -4,9 +4,9 @@
 
 **English** · [Español](README.es.md)
 
-### AI-assisted request triage
+### Customer requests, classified and answered with the help of AI
 
-**A reusable .NET core that validates requests, classifies them with AI and hands them to a person whenever the AI fails or is unsure.**
+**A reusable .NET core that classifies each request, answers the customer when the company has the data, and hands it to a person when it does not or when there is any doubt.**
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
 [![Tests](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml)
@@ -19,13 +19,15 @@
 
 ![53-second tour: the home page shows the path of a message and how the system is built, a customer sends a request, the AI classifies it, logistics is notified, a person confirms a sensitive case and the weekly summary is shown](docs/demo/demo.en.gif)
 
-Recorded from the running application with fictitious requests. The screens are in Spanish. [Watch in higher quality](docs/demo/demo.en.mp4)
+Recorded from the running application with fictitious requests. The screens are in Spanish. [Watch in higher quality](docs/demo/demo.en.mp4). It predates the automatic answers to customers.
 
 ## About the project
 
 Companies receive requests through forms and email. Someone reads each one, works out what it is about and forwards it. Urgent ones wait, and nobody knows how many are pending.
 
 This project automates that work without giving the AI the final say: the model **proposes** a category and an urgency, and rules written in C# **decide** whether to accept them or send the request to a person.
+
+If the question has an answer, the customer gets it by email within a couple of minutes. The AI only **chooses** among prepared answers; it never writes them. The data, such as the status of an order or the stock, comes from the database. If there is no answer, the customer is told that a person will reply within 24 hours.
 
 The first use case is customer service at **Distribuidora Demo**, a [fictional company](docs/negocio.md) that sells supplies to other businesses. Another business can be added by changing the configuration, not the core. All companies, people and messages are fictitious.
 
@@ -47,6 +49,10 @@ Reviewing means completing a sentence. The AI fills it in, the person corrects i
 
 The summary is a sentence too. Whatever is waiting for a person is in yellow.
 
+![A request that was answered automatically: the customer's message, its classification and the email they received](docs/imagenes/respuesta.png)
+
+Each request shows the emails the customer has received and whether they have gone out.
+
 ![Login screen](docs/imagenes/entrada.png)
 
 ![n8n flow that sends notifications and marks the ones that went out](docs/imagenes/automatizacion.png)
@@ -62,6 +68,7 @@ n8n sends the notifications. A request is marked as notified only once its email
 | Storage, with duplicate and edit-conflict protection | SQL Server, Entity Framework Core 10 | ✅ Done |
 | API: requests, settings and weekly report, protected by a key | ASP.NET Core | ✅ Done |
 | Connection to a local AI model. With no model configured, every request goes to human review | Ollama | ✅ Done. [Results, in Spanish](docs/resultados-ia.md) |
+| Automatic answer to the customer, or a waiting notice if there is no data | C#, Ollama, n8n | ✅ Done |
 | Request form, email notifications and weekly report | n8n on Docker | ✅ Done. [How it works, in Spanish](docs/automatizacion.md) |
 | Intake by email | n8n | Planned |
 | Inbox and review screens, with login | React, TypeScript | ✅ Done |
@@ -74,7 +81,9 @@ Everything is designed to run locally, with no paid services.
 1. A request arrives and is validated and stored **before** calling the AI.
 2. The model proposes a category and an urgency from a closed list.
 3. The core checks the proposal.
-4. If it is valid, the request is assigned to the person in charge. Otherwise, it goes to human review.
+4. If it is not valid or there is any doubt, the request goes to human review.
+5. If it is valid, the AI chooses among the prepared answers. When one covers everything and the data exists, the customer receives it and the request is closed.
+6. Otherwise it is assigned to the person in charge, who replies from the application. Meanwhile, the customer gets the waiting notice.
 
 A person reviews the request when:
 
@@ -84,6 +93,8 @@ A person reviews the request when:
 - the category requires it, or the message contains a sensitive expression.
 
 The confidence reported by the model is never used to decide, because it is not reliable.
+
+Even when an answer exists, a person replies if the request has the highest urgency, the order is late, or the order number does not belong to the sender's email address.
 
 ## AI results
 
@@ -96,6 +107,8 @@ Two free models, without a graphics card, on 20 requests that were not used to p
 | Necessary reviews detected | 5 of 11 | 8 of 11 |
 | Sent to the wrong department without review | 1 | 1 |
 | Average time | 6.1 s | 8.3 s |
+
+Gemma then chose the right customer answer for 26 of 30 held-out messages. Of the four misses, three went to a person and one, a manipulation attempt, received the text about offers.
 
 The sample is small: it gives an indication, but does not guarantee the same accuracy with real data. [Details, errors and limits, in Spanish](docs/resultados-ia.md).
 
@@ -118,9 +131,10 @@ The core depends only on .NET. It does not know about the database, the AI provi
 
 | To change | What you touch |
 |---|---|
-| Categories, people in charge, sensitive expressions or the guide for the AI | Configuration |
+| Categories, people in charge, prepared answers, sensitive expressions or the guide for the AI | Configuration |
 | The AI model | One class implementing `IClasificador` |
 | The database | The infrastructure layer |
+| Where orders and stock come from | One class implementing `IFuenteDeRespuestas` |
 | An intake or notification channel | The n8n flow |
 
 ## Design decisions
@@ -128,6 +142,7 @@ The core depends only on .NET. It does not know about the database, the AI provi
 | Decision | Reason |
 |---|---|
 | Store first, classify later | An AI failure never loses a request |
+| The AI chooses the answer, it does not write it | It cannot invent a price, a date or a promise |
 | Rules in C#, not in n8n | They can be tested and versioned |
 | Rows physically ordered by an increasing number, not by a Guid | Avoids fragmentation as the table grows |
 | The API tracks which notifications are pending; n8n only sends them | If n8n or the email server is down, they wait in the database |
@@ -158,7 +173,9 @@ The application runs at <http://localhost:5180>. It opens on a public home page 
 
 Open <http://localhost:5100/swagger>, select **Authorize** and enter the key.
 
-For the form, notifications and report, open Docker Desktop and run `automatizacion\preparar.ps1`. It installs the flows and prints the addresses. Emails go to a local test mailbox; none are really sent.
+In development, the API loads twelve fictitious products and four orders. To try an automatic answer, use the form to ask about order `4471` with the address `compras@barpuerto.test`.
+
+For the form, emails and report, open Docker Desktop and run `automatizacion\preparar.ps1`. It installs the flows and prints the addresses. Emails go to a local test mailbox; none are really sent.
 
 People sign in with a user and password; programs such as n8n use the key.
 
@@ -167,11 +184,13 @@ People sign in with a user and password; programs such as n8n use the key.
 | `POST /api/solicitudes` | Store a request. Sending it again returns the existing one |
 | `GET /api/solicitudes` | List requests by state, page by page |
 | `POST /api/solicitudes/{id}/clasificar` | Ask the AI to classify it |
-| `POST /api/solicitudes/{id}/procesar` | Classify and assign in one step. Repeating it changes nothing |
+| `POST /api/solicitudes/{id}/procesar` | Classify and then answer, assign or send to review. Repeating it changes nothing |
+| `POST /api/solicitudes/{id}/responder` | Reply to the customer and close |
 | `PUT /api/solicitudes/{id}/clasificacion` | Correct the classification, keeping the previous value |
 | `POST /api/solicitudes/{id}/asignar` and `/cerrar` | Assign and close |
-| `GET` and `PUT /api/catalogo` | View and change categories, urgencies, sensitive expressions and the guide for the AI. Two people editing at once cannot overwrite each other |
+| `GET` and `PUT /api/catalogo` | View and change categories, urgencies, prepared answers, sensitive expressions and the guide for the AI. Two people editing at once cannot overwrite each other |
 | `GET /api/avisos` and `POST /api/avisos/{id}/enviado` | Notifications still to be sent, and marking them once they are |
+| `GET /api/respuestas` and `POST /api/respuestas/{id}/enviada` | Customer emails still to be sent, and marking them once they are |
 | `GET /api/informes/semanal` | Weekly report |
 
 ## Run the tests
@@ -188,7 +207,7 @@ npm --prefix frontend install && npm --prefix frontend test        # screens
 
 The integration tests create a temporary database and delete it when they finish. They use `localhost\SQLEXPRESS` unless the `GESTOR_SQL` environment variable contains another connection string.
 
-The tests cover validation, state changes, human corrections, retries, cancellation, a second business, simultaneous duplicates, two people editing the same request, and the API from end to end. One test loads 100,000 requests and requires the list and the weekly report to answer in under a second each.
+The tests cover validation, state changes, human corrections, automatic answers, that an order is only disclosed to its owner, retries, cancellation, a second business, simultaneous duplicates, two people editing the same request, and the API from end to end. One test loads 100,000 requests and requires the list and the weekly report to answer in under a second each.
 
 To create the development database:
 
@@ -205,7 +224,7 @@ dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s ba
 | [`backend/herramientas`](backend/herramientas) | Program that measures the accuracy of the AI |
 | [`frontend`](frontend) | The screens |
 | [`automatizacion`](automatizacion) | The n8n flows and their Docker setup |
-| [`datos`](datos) | 30 fictitious requests to measure the AI |
+| [`datos`](datos) | Fictitious requests to measure classification and the choice of answers |
 | [`docs`](docs) | [Tools and why they were chosen](docs/tools.md). In Spanish: specification, architecture, classification guide, AI results and setting up a new machine |
 
 The code uses Spanish names because that is the language of the business it models.

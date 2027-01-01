@@ -1,0 +1,52 @@
+# Herramientas y por qué se eligieron
+
+[English](tools.md)
+
+Todo funciona en local y sin servicios de pago. Las versiones son las del equipo de desarrollo.
+
+## En uso
+
+| Herramienta | Versión | Para qué | Por qué esta |
+|---|---|---|---|
+| .NET y C# | 10 (SDK 11.0.100) | Núcleo, reglas y API | Tipado, fácil de probar y habitual en empresas |
+| ASP.NET Core | 10 | API HTTP | Seguridad, validación y documentación integradas |
+| Entity Framework Core | 10.0.15 | Acceso a datos y migraciones | La estructura de la base se versiona junto al código |
+| SQL Server Express | 2025 | Guardar solicitudes, historial y configuración | Gratis, y el mismo motor que las ediciones de empresa |
+| Ollama | 0.40.26 | Ejecutar la IA en el propio equipo | Sin coste por uso, y los mensajes no salen del equipo |
+| Gemma 4 E4B (QAT) y Qwen 3.5 4B | 6,1 y 3,3 GB | Proponer categoría y urgencia | Funcionan sin tarjeta gráfica. Licencia Apache 2.0 |
+| xUnit | 2.9.3 | Pruebas automáticas | Estándar en .NET |
+| Swagger UI | 10.3.1 | Probar la API desde el navegador | Documentación que se genera sola |
+| Git y GitHub | | Historial y publicación del código | Cada cambio queda explicado |
+
+## Previstas
+
+| Herramienta | Para qué | Por qué esta |
+|---|---|---|
+| React, TypeScript y Vite | Pantallas de bandeja, revisión, resumen y configuración | Componentes reutilizables y errores detectados al compilar |
+| n8n | Entrada de solicitudes, avisos e informe semanal | Conecta correo, formularios y horarios sin programar cada conexión |
+| Docker Desktop, con WSL | Ejecutar n8n | Aislado del resto del equipo y fácil de reproducir en otro |
+
+## Alternativas descartadas
+
+| Alternativa | Motivo |
+|---|---|
+| Una IA en la nube | Coste por uso, y los mensajes de clientes saldrían del equipo. Se puede añadir con una clase que implemente `IClasificador` |
+| Poner las reglas en n8n | Serían más difíciles de probar y de versionar |
+| PostgreSQL | SQL Server ya estaba disponible y cubre lo necesario |
+| Microservicios | Más coste de despliegue sin una necesidad actual |
+
+## Ajustes de seguridad
+
+- Ollama solo escucha en el propio equipo (`127.0.0.1`), con las funciones de nube desactivadas.
+- Las claves se guardan fuera del repositorio.
+- Las pruebas usan una base de datos temporal, que se borra al terminar.
+
+## Preparar la IA
+
+```bash
+winget install Ollama.Ollama
+ollama pull gemma4:e4b-it-qat
+dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p src/GestorSolicitudes.Api
+```
+
+Sin un modelo configurado, la API funciona igual y todas las solicitudes pasan a revisión humana.

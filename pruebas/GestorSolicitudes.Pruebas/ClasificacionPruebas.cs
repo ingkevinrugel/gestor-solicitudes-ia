@@ -36,6 +36,13 @@ public class ClasificacionPruebas
     }
 
     [Fact]
+    public void La_IA_puede_pedir_una_revision_pero_no_evitarla()
+    {
+        Assert.Equal(MotivoRevision.MensajeDelicado, Evaluador.Evaluar("Es peligroso", Buena with { Delicada = true }, Atencion).Motivo);
+        Assert.Equal(MotivoRevision.ExpresionSensible, Evaluador.Evaluar("Sale humo", Buena, Atencion).Motivo);
+    }
+
+    [Fact]
     public void Las_expresiones_solo_coinciden_con_palabras_completas() =>
         Assert.False(Evaluador.Evaluar("Con buen humor", Buena, Atencion).RequiereRevision);
 

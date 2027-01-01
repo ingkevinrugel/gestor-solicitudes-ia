@@ -1,0 +1,52 @@
+# Tools and why they were chosen
+
+[Español](herramientas.md)
+
+Everything runs locally, with no paid services. Versions are those of the development machine.
+
+## In use
+
+| Tool | Version | Purpose | Why this one |
+|---|---|---|---|
+| .NET and C# | 10 (SDK 11.0.100) | Core, rules and API | Typed, easy to test and common in companies |
+| ASP.NET Core | 10 | HTTP API | Built-in security, validation and documentation |
+| Entity Framework Core | 10.0.15 | Data access and migrations | The database structure is versioned with the code |
+| SQL Server Express | 2025 | Storing requests, history and settings | Free, and the same engine as the enterprise editions |
+| Ollama | 0.40.26 | Running the AI on the machine itself | No usage cost, and messages never leave the machine |
+| Gemma 4 E4B (QAT) and Qwen 3.5 4B | 6.1 and 3.3 GB | Proposing a category and an urgency | They run without a graphics card. Apache 2.0 license |
+| xUnit | 2.9.3 | Automated tests | Standard in .NET |
+| Swagger UI | 10.3.1 | Trying the API from the browser | Documentation that generates itself |
+| Git and GitHub | | Code history and publishing | Every change is explained |
+
+## Planned
+
+| Tool | Purpose | Why this one |
+|---|---|---|
+| React, TypeScript and Vite | Inbox, review, summary and settings screens | Reusable components, and errors caught at build time |
+| n8n | Request intake, notifications and weekly report | Connects email, forms and schedules without coding each connection |
+| Docker Desktop, with WSL | Running n8n | Isolated from the rest of the machine and easy to reproduce elsewhere |
+
+## Alternatives ruled out
+
+| Alternative | Reason |
+|---|---|
+| A cloud AI | Usage cost, and customer messages would leave the machine. It can be added with one class implementing `IClasificador` |
+| Putting the rules in n8n | They would be harder to test and version |
+| PostgreSQL | SQL Server was already available and covers the needs |
+| Microservices | Higher deployment cost with no current need |
+
+## Security settings
+
+- Ollama only listens on the machine itself (`127.0.0.1`), with its cloud features turned off.
+- Keys are stored outside the repository.
+- Tests use a temporary database that is deleted when they finish.
+
+## Set up the AI
+
+```bash
+winget install Ollama.Ollama
+ollama pull gemma4:e4b-it-qat
+dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p src/GestorSolicitudes.Api
+```
+
+With no model configured, the API still works and every request goes to human review.

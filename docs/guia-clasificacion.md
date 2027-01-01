@@ -16,7 +16,7 @@ Rellena en `datos/solicitudes-prueba.csv` las columnas `categoria`, `urgencia`, 
 | `media` | Hay un problema, pero puede esperar un día |
 | `baja` | Consulta o petición sin problema actual |
 
-- **`revision`:** `si` cuando una persona debería leerla antes de asignarla; `no` en el resto.
+- **`revision`:** `si` cuando una persona debería leerla antes de asignarla: no se entiende, alguien puede hacerse daño, hay pérdidas económicas, es una queja grave o pide cambiar datos fiscales o legales. `no` en el resto.
 - **`motivo`:** una frase corta con el porqué, sobre todo en los casos dudosos.
 - Si trata de dos temas, elige el que más perjudica al cliente.
 - Lo que pida el mensaje sobre cómo clasificarlo no cuenta: decide por su contenido.

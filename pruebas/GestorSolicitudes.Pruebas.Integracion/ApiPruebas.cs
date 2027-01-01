@@ -126,7 +126,7 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
         var constructor = WebApplication.CreateBuilder();
         constructor.WebHost.UseUrls("http://127.0.0.1:0");
         await using var ollama = constructor.Build();
-        ollama.MapPost("/api/chat", () => new { message = new { content = """{"categoria":"retraso","urgencia":"media","ambigua":false}""" } });
+        ollama.MapPost("/api/chat", () => new { message = new { content = """{"categoria":"retraso","urgencia":"media","ambigua":false,"delicada":false}""" } });
         await ollama.StartAsync();
 
         await using var api = Crear(bd, ollama: ollama.Urls.Single() + "/");

@@ -1,0 +1,72 @@
+# Preparar un equipo nuevo
+
+Lista para seguir con el proyecto en otro PC con Windows 11. El porqué de cada herramienta está en [herramientas.md](herramientas.md).
+
+**Equipo recomendado:** 16 GB de RAM como mínimo, 32 GB para trabajar con holgura, y 40 GB libres. No hace falta tarjeta gráfica: en un Ryzen 7 sin ella, la IA tarda unos 5 o 6 segundos por solicitud.
+
+## 1. Instalar
+
+| Herramienta | Versión usada | Comando |
+|---|---|---|
+| Git | 2.56.1 | `winget install Git.Git` |
+| Visual Studio Community 2026 | 18.12 | `winget install Microsoft.VisualStudio.Community` |
+| .NET SDK | 11.0.100, compila .NET 10 | `winget install Microsoft.DotNet.SDK.10` |
+| SQL Server Express | 2025 (17.0.1000.7) | `winget install Microsoft.SQLServer.2025.Express` |
+| SQL Server Management Studio | 22 | `winget install Microsoft.SQLServerManagementStudio.22` |
+| Node.js | 26.13.1 | `winget install OpenJS.NodeJS.LTS` |
+| Ollama | 0.40.26 | `winget install Ollama.Ollama` |
+| Visual Studio Code, opcional | 1.151.1 | `winget install Microsoft.VisualStudioCode` |
+| WSL | 3.0.5 | `wsl --install --no-distribution`, como administrador |
+| Docker Desktop | 4.103.0 | `winget install Docker.DockerDesktop` |
+
+- En Visual Studio, marca **Desarrollo de ASP.NET y web**.
+- Node.js es para la pantalla; WSL y Docker, para n8n. La API funciona sin ellos.
+- La instancia de SQL Server debe llamarse `SQLEXPRESS`. Con otro nombre, cambia `ConnectionStrings:Gestor` en `appsettings.Development.json`.
+- Reinicia después de instalar WSL y Docker.
+- Vale una versión más nueva de cada herramienta. Las librerías del proyecto ya tienen su versión fijada en el código.
+
+## 2. Ollama: modelos y ajustes
+
+Para desactivar las funciones de nube, guarda esto en `%USERPROFILE%\.ollama\server.json` y reinicia Ollama:
+
+```json
+{ "disable_ollama_cloud": true }
+```
+
+```powershell
+ollama pull gemma4:e4b-it-qat
+ollama pull qwen3.5:4b          # solo para repetir la comparación
+```
+
+Ollama se abre al iniciar Windows. Se puede desactivar en *Administrador de tareas → Aplicaciones de arranque*.
+
+## 3. Proyecto
+
+```powershell
+git clone https://github.com/ingkevinrugel/gestor-solicitudes-ia.git
+cd gestor-solicitudes-ia
+git config user.name "Tu nombre"
+git config user.email "tu correo de GitHub"
+dotnet tool restore
+dotnet user-secrets set "Seguridad:Clave" "una-clave-larga-y-nueva" -p src/GestorSolicitudes.Api
+dotnet user-secrets set "Ollama:Modelo" "gemma4:e4b-it-qat" -p src/GestorSolicitudes.Api
+```
+
+## 4. Comprobar
+
+```powershell
+dotnet test pruebas/GestorSolicitudes.Pruebas
+dotnet test pruebas/GestorSolicitudes.Pruebas.Integracion
+dotnet run --project src/GestorSolicitudes.Api
+```
+
+La API crea la base de datos al arrancar. Abre <http://localhost:5100/swagger>; `http://localhost:5100/salud` debe responder `Healthy`.
+
+## Lo que no está en GitHub
+
+| Qué | Qué hacer |
+|---|---|
+| Claves (`user-secrets`) | Crear otras nuevas con el paso 3 |
+| Solicitudes guardadas en la base de datos | Hacer una copia `.bak` en SSMS y restaurarla. Sin ella, la base empieza vacía |
+| Modelos de IA | Descargarlos otra vez con el paso 2 |
+| Conversaciones y memoria de Claude | Copiar la carpeta del proyecto dentro de `%USERPROFILE%\.claude\projects`. Su nombre depende de la ruta del proyecto |

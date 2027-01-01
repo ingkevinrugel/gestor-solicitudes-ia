@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/herramientas/">
+    <Project Path="herramientas/GestorSolicitudes.Medicion/GestorSolicitudes.Medicion.csproj" />
+  </Folder>
   <Folder Name="/pruebas/">
     <Project Path="pruebas/GestorSolicitudes.Pruebas.Integracion/GestorSolicitudes.Pruebas.Integracion.csproj" />
     <Project Path="pruebas/GestorSolicitudes.Pruebas/GestorSolicitudes.Pruebas.csproj" />

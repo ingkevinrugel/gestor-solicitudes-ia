@@ -32,7 +32,7 @@ The first use case is customer service at **Distribuidora Demo**, a [fictional c
 | Automated tests | xUnit | ✅ Done |
 | Storage, with duplicate and edit-conflict protection | SQL Server, Entity Framework Core 10 | ✅ Done |
 | API: requests, settings and weekly report, protected by a key | ASP.NET Core | ✅ Done |
-| Connection to a local AI model. With no model configured, every request goes to human review | Ollama | 🔶 Done, still to be measured with real models |
+| Connection to a local AI model. With no model configured, every request goes to human review | Ollama | ✅ Done. [Results, in Spanish](docs/resultados-ia.md) |
 | Intake, notifications and weekly report | n8n | Planned |
 | Review screen | React | Planned, after version 1 |
 
@@ -49,10 +49,24 @@ A person reviews the request when:
 
 - the model does not respond after three attempts;
 - it returns an invalid answer twice;
-- the message is ambiguous;
+- the message is ambiguous, or sensitive according to the guide;
 - the category requires it, or the message contains a sensitive expression.
 
 The confidence reported by the model is never used to decide, because it is not reliable.
+
+## AI results
+
+Two free models, without a graphics card, on 20 requests that were not used to prepare the instructions:
+
+| | Gemma 4 E4B | Qwen 3.5 4B |
+|---|---|---|
+| Correct category | 17 of 20 | 16 of 20 |
+| Correct urgency | 15 of 20 | 13 of 20 |
+| Necessary reviews detected | 5 of 11 | 8 of 11 |
+| Sent to the wrong department without review | 1 | 1 |
+| Average time | 6.1 s | 8.3 s |
+
+The sample is small: it gives an indication, but does not guarantee the same accuracy with real data. [Details, errors and limits, in Spanish](docs/resultados-ia.md).
 
 ## Architecture
 
@@ -137,8 +151,9 @@ dotnet ef database update -p src/GestorSolicitudes.Infraestructura -s src/Gestor
 |---|---|
 | [`src`](src) | The core, the data access layer and the API |
 | [`pruebas`](pruebas) | Automated tests |
+| [`herramientas`](herramientas) | Program that measures the accuracy of the AI |
 | [`datos`](datos) | 30 fictitious requests to measure the AI |
-| [`docs`](docs) | Specification, architecture and classification guide, in Spanish |
+| [`docs`](docs) | [Tools and why they were chosen](docs/tools.md). In Spanish: specification, architecture, classification guide, AI results and setting up a new machine |
 
 The code uses Spanish names because that is the language of the business it models.
 

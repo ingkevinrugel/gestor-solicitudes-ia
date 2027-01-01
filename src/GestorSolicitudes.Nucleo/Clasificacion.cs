@@ -1,13 +1,14 @@
 namespace GestorSolicitudes.Nucleo;
 
-/// <summary>Lo que propone la IA, sin validar.</summary>
-public sealed record Propuesta(string? Categoria, string? Urgencia, bool Ambigua);
+/// <summary>Lo que propone la IA, sin validar. Puede pedir una revisión humana, pero no evitarla.</summary>
+public sealed record Propuesta(string? Categoria, string? Urgencia, bool Ambigua, bool Delicada = false);
 
 public enum MotivoRevision
 {
     ClasificadorNoDisponible,
     RespuestaNoValida,
     MensajeAmbiguo,
+    MensajeDelicado,
     CategoriaExigeRevision,
     ExpresionSensible
 }
@@ -49,6 +50,7 @@ public static class Evaluador
             categoria is null || urgencia is null ? MotivoRevision.RespuestaNoValida
             : catalogo.ExpresionesDeRevision.Any(e => Texto.ContieneExpresion(mensaje, e)) ? MotivoRevision.ExpresionSensible
             : propuesta.Ambigua ? MotivoRevision.MensajeAmbiguo
+            : propuesta.Delicada ? MotivoRevision.MensajeDelicado
             : categoria.ExigeRevision ? MotivoRevision.CategoriaExigeRevision
             : null;
 

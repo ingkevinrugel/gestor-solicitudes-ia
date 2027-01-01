@@ -32,7 +32,7 @@ El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una 
 | Pruebas automáticas | xUnit | ✅ Hecho |
 | Almacenamiento, protegido contra duplicados y ediciones simultáneas | SQL Server, Entity Framework Core 10 | ✅ Hecho |
 | API: solicitudes, configuración e informe semanal, protegida con una clave | ASP.NET Core | ✅ Hecho |
-| Conexión con un modelo de IA local. Sin modelo configurado, todo pasa a revisión humana | Ollama | 🔶 Hecha, falta medirla con modelos reales |
+| Conexión con un modelo de IA local. Sin modelo configurado, todo pasa a revisión humana | Ollama | ✅ Hecho. [Resultados](docs/resultados-ia.md) |
 | Entrada, avisos e informe semanal | n8n | Previsto |
 | Pantalla de revisión | React | Previsto, después de la versión 1 |
 
@@ -49,10 +49,24 @@ Una persona revisa la solicitud cuando:
 
 - el modelo no responde después de tres intentos;
 - devuelve dos veces una respuesta no válida;
-- el mensaje es ambiguo;
+- el mensaje es ambiguo o delicado, según la guía;
 - lo exige la categoría o el mensaje contiene una expresión sensible.
 
 La seguridad que el modelo dice tener nunca se usa para decidir, porque no es fiable.
+
+## Resultados de la IA
+
+Dos modelos gratuitos, sin tarjeta gráfica, con 20 solicitudes que no se usaron para preparar las instrucciones:
+
+| | Gemma 4 E4B | Qwen 3.5 4B |
+|---|---|---|
+| Categoría correcta | 17 de 20 | 16 de 20 |
+| Urgencia correcta | 15 de 20 | 13 de 20 |
+| Revisiones necesarias detectadas | 5 de 11 | 8 de 11 |
+| Enviadas al departamento equivocado sin revisión | 1 | 1 |
+| Tiempo medio | 6,1 s | 8,3 s |
+
+Son pocas solicitudes: orientan, pero no garantizan el mismo acierto con datos reales. [Detalle, fallos y límites](docs/resultados-ia.md).
 
 ## Arquitectura
 
@@ -137,8 +151,9 @@ dotnet ef database update -p src/GestorSolicitudes.Infraestructura -s src/Gestor
 |---|---|
 | [`src`](src) | El núcleo, la capa de acceso a datos y la API |
 | [`pruebas`](pruebas) | Pruebas automáticas |
+| [`herramientas`](herramientas) | Programa que mide los aciertos de la IA |
 | [`datos`](datos) | 30 solicitudes ficticias para medir la IA |
-| [`docs`](docs) | [Negocio de ejemplo](docs/negocio.md), [especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md) y [guía de clasificación](docs/guia-clasificacion.md) |
+| [`docs`](docs) | [Negocio de ejemplo](docs/negocio.md), [especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md), [guía de clasificación](docs/guia-clasificacion.md), [resultados de la IA](docs/resultados-ia.md), [herramientas y motivos](docs/herramientas.md) y [preparar un equipo nuevo](docs/equipo-nuevo.md) |
 
 ## Autor
 

@@ -1,0 +1,68 @@
+using GestorSolicitudes.Infraestructura;
+using GestorSolicitudes.Nucleo;
+using Microsoft.AspNetCore.Mvc;
+
+namespace GestorSolicitudes.Api.Controladores;
+
+[ApiController]
+[Route("api/solicitudes")]
+public sealed class SolicitudesController(
+    IRepositorioSolicitudes repositorio, RepositorioCatalogo catalogos, TimeProvider reloj) : ControllerBase
+{
+    /// <summary>Guarda una solicitud. Repetir el mismo envío devuelve la que ya existía.</summary>
+    [HttpPost]
+    public async Task<ActionResult<DetalleSolicitud>> Recibir(
+        NuevaSolicitud datos, [FromServices] ServicioRecepcion recepcion, CancellationToken cancelacion)
+    {
+        var resultado = await recepcion.RecibirAsync(datos.Canal, datos.IdExterno, datos.Contacto, datos.Mensaje, cancelacion);
+        if (resultado.Solicitud is null)
+            return Problem(string.Join(" ", resultado.Errores), statusCode: StatusCodes.Status400BadRequest);
+
+        var detalle = DetalleSolicitud.Desde(resultado.Solicitud);
+        return resultado.YaExistia ? Ok(detalle) : CreatedAtAction(nameof(Ver), new { id = detalle.Id }, detalle);
+    }
+
+    /// <summary>Lista por orden de llegada. Para la página siguiente, envía «siguiente» en «despuesDe».</summary>
+    [HttpGet]
+    public Task<Pagina> Listar(
+        [FromServices] Consultas consultas, EstadoSolicitud? estado, long despuesDe = 0, int limite = 50, CancellationToken cancelacion = default) =>
+        consultas.ListarAsync(estado, despuesDe, limite, cancelacion);
+
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<DetalleSolicitud>> Ver(Guid id, CancellationToken cancelacion) =>
+        await repositorio.BuscarAsync(id, cancelacion) is { } solicitud ? DetalleSolicitud.Desde(solicitud) : NotFound();
+
+    /// <summary>Pide la clasificación a la IA. Si falla o duda, queda en revisión.</summary>
+    [HttpPost("{id:guid}/clasificar")]
+    public Task<ActionResult<DetalleSolicitud>> Clasificar(
+        Guid id, [FromServices] ServicioClasificacion servicio, CancellationToken cancelacion) =>
+        CambiarAsync(id, (solicitud, catalogo) => servicio.ClasificarAsync(solicitud, catalogo, cancelacion), cancelacion);
+
+    /// <summary>Una persona decide la clasificación. Se conserva el valor anterior.</summary>
+    [HttpPut("{id:guid}/clasificacion")]
+    public Task<ActionResult<DetalleSolicitud>> Corregir(Guid id, Correccion datos, CancellationToken cancelacion) =>
+        CambiarAsync(id, (solicitud, catalogo) =>
+        {
+            solicitud.Corregir(datos.Categoria ?? "", datos.Urgencia ?? "", datos.Persona ?? "", catalogo, reloj.GetUtcNow());
+            return Task.CompletedTask;
+        }, cancelacion);
+
+    /// <summary>Asigna la solicitud al responsable de su categoría.</summary>
+    [HttpPost("{id:guid}/asignar")]
+    public Task<ActionResult<DetalleSolicitud>> Asignar(Guid id, CancellationToken cancelacion) =>
+        CambiarAsync(id, (solicitud, catalogo) => { solicitud.Asignar(catalogo); return Task.CompletedTask; }, cancelacion);
+
+    [HttpPost("{id:guid}/cerrar")]
+    public Task<ActionResult<DetalleSolicitud>> Cerrar(Guid id, CancellationToken cancelacion) =>
+        CambiarAsync(id, (solicitud, _) => { solicitud.Cerrar(); return Task.CompletedTask; }, cancelacion);
+
+    private async Task<ActionResult<DetalleSolicitud>> CambiarAsync(
+        Guid id, Func<Solicitud, Catalogo, Task> cambio, CancellationToken cancelacion)
+    {
+        if (await repositorio.BuscarAsync(id, cancelacion) is not { } solicitud)
+            return NotFound();
+        await cambio(solicitud, await catalogos.CargarAsync(cancelacion));
+        await repositorio.GuardarAsync(cancelacion);
+        return DetalleSolicitud.Desde(solicitud);
+    }
+}

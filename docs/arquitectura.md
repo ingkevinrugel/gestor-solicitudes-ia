@@ -15,7 +15,7 @@ n8n conecta canales, avisos y horarios. La API contiene las reglas y es la únic
 
 ## Núcleo reutilizable
 
-El proyecto es una base para construir otros sistemas que reciben, clasifican y asignan trabajo. La atención al cliente de Norvia es solo su primer uso.
+El proyecto es una base para construir otros sistemas que reciben, clasifican y asignan trabajo. La atención al cliente de Distribuidora Demo es solo su primer uso.
 
 | Proyecto | Contiene | Puede depender de |
 |---|---|---|
@@ -24,7 +24,7 @@ El proyecto es una base para construir otros sistemas que reciben, clasifican y 
 | `Api` | Entradas HTTP, seguridad y configuración | `Nucleo`, `Infraestructura` |
 | `Pruebas` | Pruebas unitarias, de integración y de dependencias | Todos |
 
-`Nucleo` no menciona SQL Server, Ollama, n8n ni Norvia. Una prueba automática lo comprueba.
+`Nucleo` no menciona SQL Server, Ollama, n8n ni el negocio. Una prueba automática lo comprueba.
 
 | Para cambiar | Se toca | No se toca |
 |---|---|---|

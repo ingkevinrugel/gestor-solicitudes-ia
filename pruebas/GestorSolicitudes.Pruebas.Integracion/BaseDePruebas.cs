@@ -17,8 +17,11 @@ public sealed class BaseDePruebas : IAsyncLifetime
             // El nombre siempre es nuevo: las pruebas nunca usan ni borran una base existente.
             InitialCatalog = $"GestorSolicitudes_Pruebas_{Guid.NewGuid():N}"
         };
-        _opciones = new DbContextOptionsBuilder<GestorContexto>().UseSqlServer(conexion.ConnectionString).Options;
+        Conexion = conexion.ConnectionString;
+        _opciones = new DbContextOptionsBuilder<GestorContexto>().UseSqlServer(Conexion).Options;
     }
+
+    public string Conexion { get; }
 
     public GestorContexto Abrir() => new(_opciones);
 

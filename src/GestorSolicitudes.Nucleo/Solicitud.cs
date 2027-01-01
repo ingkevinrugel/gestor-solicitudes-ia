@@ -95,13 +95,12 @@ public sealed class Solicitud
     public void Corregir(string categoria, string urgencia, string persona, Catalogo catalogo, DateTimeOffset fecha)
     {
         Exigir(Estado != EstadoSolicitud.Cerrada, "corregir");
-        ArgumentException.ThrowIfNullOrWhiteSpace(persona);
-        if (persona.Trim().Length > LongitudMaximaDato)
-            throw new ArgumentException($"El nombre de la persona supera los {LongitudMaximaDato} caracteres.", nameof(persona));
+        if (string.IsNullOrWhiteSpace(persona) || persona.Trim().Length > LongitudMaximaDato)
+            throw new DatoNoValidoException($"Hace falta el nombre de la persona, de hasta {LongitudMaximaDato} caracteres.");
         var nuevaCategoria = catalogo.BuscarCategoria(categoria)?.Codigo
-            ?? throw new ArgumentException($"La categoría «{categoria}» no existe.", nameof(categoria));
+            ?? throw new DatoNoValidoException($"La categoría «{categoria}» no existe.");
         var nuevaUrgencia = catalogo.BuscarUrgencia(urgencia)
-            ?? throw new ArgumentException($"La urgencia «{urgencia}» no existe.", nameof(urgencia));
+            ?? throw new DatoNoValidoException($"La urgencia «{urgencia}» no existe.");
 
         _cambios.Add(new CambioClasificacion(persona.Trim(), fecha, Categoria, Urgencia, nuevaCategoria, nuevaUrgencia));
         Categoria = nuevaCategoria;
@@ -115,7 +114,7 @@ public sealed class Solicitud
     {
         Exigir(Estado == EstadoSolicitud.Clasificada, "asignar");
         Responsable = catalogo.BuscarCategoria(Categoria)?.Responsable
-            ?? throw new ArgumentException($"La categoría «{Categoria}» ya no existe.", nameof(catalogo));
+            ?? throw new DatoNoValidoException($"La categoría «{Categoria}» ya no existe.");
         Estado = EstadoSolicitud.Asignada;
     }
 

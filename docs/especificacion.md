@@ -2,7 +2,7 @@
 
 ## Problema
 
-Norvia, una distribuidora inventada, recibe solicitudes de clientes por formulario y correo. Alguien las lee, decide de qué tratan y las reenvía. Algunas urgentes se quedan esperando y nadie sabe cuántas hay pendientes.
+Distribuidora Demo, una empresa inventada, recibe solicitudes de clientes por formulario y correo. Alguien las lee, decide de qué tratan y las reenvía. Algunas urgentes se quedan esperando y nadie sabe cuántas hay pendientes.
 
 ## Objetivo de la versión 1
 

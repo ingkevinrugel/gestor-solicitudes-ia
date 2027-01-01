@@ -22,6 +22,60 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("GestorSolicitudes.Infraestructura.CategoriaGuardada", b =>
+                {
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("ExigeRevision")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Responsable")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Codigo");
+
+                    b.ToTable("Categorias", (string)null);
+                });
+
+            modelBuilder.Entity("GestorSolicitudes.Infraestructura.ExpresionGuardada", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ExpresionesRevision", (string)null);
+                });
+
+            modelBuilder.Entity("GestorSolicitudes.Infraestructura.UrgenciaGuardada", b =>
+                {
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Orden")
+                        .HasColumnType("int");
+
+                    b.HasKey("Codigo");
+
+                    b.ToTable("Urgencias", (string)null);
+                });
+
             modelBuilder.Entity("GestorSolicitudes.Nucleo.Solicitud", b =>
                 {
                     b.Property<Guid>("Id")
@@ -96,6 +150,10 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
 
                     SqlServerKeyBuilderExtensions.IsClustered(b.HasKey("Id"), false);
 
+                    b.HasIndex("RecibidaEn");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("RecibidaEn"), new[] { "Categoria" });
+
                     b.HasIndex("Secuencia")
                         .IsUnique();
 
@@ -104,7 +162,7 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
                     b.HasIndex("Canal", "IdExterno")
                         .IsUnique();
 
-                    b.HasIndex("Estado", "RecibidaEn");
+                    b.HasIndex("Estado", "Secuencia");
 
                     b.HasIndex("Huella", "RecibidaEn");
 
@@ -151,6 +209,8 @@ namespace GestorSolicitudes.Infraestructura.Migraciones
                                 .HasColumnType("nvarchar(100)");
 
                             b1.HasKey("SolicitudId", "Id");
+
+                            b1.HasIndex("Fecha");
 
                             b1.ToTable("CambiosClasificacion", (string)null);
 

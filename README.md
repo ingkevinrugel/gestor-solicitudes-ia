@@ -12,7 +12,7 @@
 ![Tests](https://img.shields.io/badge/tests-xUnit-5E1F87)
 ![Status](https://img.shields.io/badge/status-in_development-F59E0B)
 
-[Status](#status) · [How it works](#how-it-works) · [Architecture](#architecture) · [Design decisions](#design-decisions) · [Run the tests](#run-the-tests)
+[Status](#status) · [How it works](#how-it-works) · [Architecture](#architecture) · [Design decisions](#design-decisions) · [Run the API](#run-the-api) · [Run the tests](#run-the-tests)
 
 </div>
 
@@ -22,7 +22,7 @@ Companies receive requests through forms and email. Someone reads each one, work
 
 This project automates that work without giving the AI the final say: the model **proposes** a category and an urgency, and rules written in C# **decide** whether to accept them or send the request to a person.
 
-The first use case is customer service at a fictional distributor. Another business can be added by changing the configuration, not the core. All companies, people and messages are fictitious.
+The first use case is customer service at **Distribuidora Demo**, a [fictional company](docs/negocio.md) that sells supplies to other businesses. Another business can be added by changing the configuration, not the core. All companies, people and messages are fictitious.
 
 ## Status
 
@@ -31,8 +31,8 @@ The first use case is customer service at a fictional distributor. Another busin
 | Core: validation, states, rules, retries and change history | C# / .NET 10 | ✅ Done |
 | Automated tests | xUnit | ✅ Done |
 | Storage, with duplicate and edit-conflict protection | SQL Server, Entity Framework Core 10 | ✅ Done |
-| API | ASP.NET Core | Planned |
-| Local AI model | Ollama | Planned |
+| API: requests, settings and weekly report, protected by a key | ASP.NET Core | ✅ Done |
+| Local AI model. Until then, every request goes to human review | Ollama | Planned |
 | Intake, notifications and weekly report | n8n | Planned |
 | Review screen | React | Planned, after version 1 |
 
@@ -89,9 +89,30 @@ The core depends only on .NET. It does not know about the database, the AI provi
 | A single layered API | Simple to deploy, and possible to split later |
 | Growth documented, not built in advance | Each change is made when there is a real need |
 
+## Run the API
+
+Requires an SDK that can build .NET 10 and SQL Server at `localhost\SQLEXPRESS`. In development, the API creates its database on startup.
+
+```bash
+dotnet user-secrets set "Seguridad:Clave" "choose-a-long-key" -p src/GestorSolicitudes.Api
+dotnet run --project src/GestorSolicitudes.Api
+```
+
+Open <http://localhost:5100/swagger>, select **Authorize** and enter the key.
+
+| Operation | Purpose |
+|---|---|
+| `POST /api/solicitudes` | Store a request. Sending it again returns the existing one |
+| `GET /api/solicitudes` | List requests by state, page by page |
+| `POST /api/solicitudes/{id}/clasificar` | Ask the AI to classify it |
+| `PUT /api/solicitudes/{id}/clasificacion` | Correct the classification, keeping the previous value |
+| `POST /api/solicitudes/{id}/asignar` and `/cerrar` | Assign and close |
+| `GET` and `PUT /api/catalogo` | View and change categories, urgencies and sensitive expressions |
+| `GET /api/informes/semanal` | Weekly report |
+
 ## Run the tests
 
-Requires an SDK that can build .NET 10. The integration tests also need SQL Server.
+The integration tests need SQL Server; the core tests do not.
 
 ```bash
 git clone https://github.com/ingkevinrugel/gestor-solicitudes-ia.git
@@ -102,7 +123,7 @@ dotnet test pruebas/GestorSolicitudes.Pruebas.Integracion   # with SQL Server
 
 The integration tests create a temporary database and delete it when they finish. They use `localhost\SQLEXPRESS` unless the `GESTOR_SQL` environment variable contains another connection string.
 
-The tests cover validation, state changes, human corrections, retries, cancellation, a second business, simultaneous duplicates and two people editing the same request.
+The tests cover validation, state changes, human corrections, retries, cancellation, a second business, simultaneous duplicates, two people editing the same request, and the API from end to end. One test loads 100,000 requests and requires the list and the weekly report to answer in under a second each.
 
 To create the development database:
 
@@ -114,7 +135,7 @@ dotnet ef database update -p src/GestorSolicitudes.Infraestructura -s src/Gestor
 
 | Folder | Contents |
 |---|---|
-| [`src`](src) | The core and the data access layer |
+| [`src`](src) | The core, the data access layer and the API |
 | [`pruebas`](pruebas) | Automated tests |
 | [`datos`](datos) | 30 fictitious requests to measure the AI |
 | [`docs`](docs) | Specification, architecture and classification guide, in Spanish |

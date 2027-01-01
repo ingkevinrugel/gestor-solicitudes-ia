@@ -8,7 +8,28 @@ public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : 
 {
     public DbSet<Solicitud> Solicitudes => Set<Solicitud>();
 
-    protected override void OnModelCreating(ModelBuilder modelo) => modelo.Entity<Solicitud>(Configurar);
+    protected override void OnModelCreating(ModelBuilder modelo) => Configurar(modelo);
+
+    private static void Configurar(ModelBuilder modelo)
+    {
+        modelo.Entity<Solicitud>(Configurar);
+        modelo.Entity<CategoriaGuardada>(tabla =>
+        {
+            tabla.ToTable("Categorias").HasKey(c => c.Codigo);
+            tabla.Property(c => c.Codigo).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+            tabla.Property(c => c.Responsable).HasMaxLength(Catalogo.LongitudMaximaResponsable);
+        });
+        modelo.Entity<UrgenciaGuardada>(tabla =>
+        {
+            tabla.ToTable("Urgencias").HasKey(u => u.Codigo);
+            tabla.Property(u => u.Codigo).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+        });
+        modelo.Entity<ExpresionGuardada>(tabla =>
+        {
+            tabla.ToTable("ExpresionesRevision").HasKey(e => e.Id);
+            tabla.Property(e => e.Texto).HasMaxLength(Catalogo.LongitudMaximaExpresion);
+        });
+    }
 
     private static void Configurar(EntityTypeBuilder<Solicitud> tabla)
     {
@@ -38,11 +59,13 @@ public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : 
 
         tabla.HasIndex(s => new { s.Canal, s.IdExterno }).IsUnique();
         tabla.HasIndex(s => new { s.Huella, s.RecibidaEn });
-        tabla.HasIndex(s => new { s.Estado, s.RecibidaEn });
+        tabla.HasIndex(nameof(Solicitud.Estado), "Secuencia");
+        tabla.HasIndex(s => s.RecibidaEn).IncludeProperties(s => s.Categoria);
 
         tabla.OwnsMany(s => s.Cambios, cambio =>
         {
             cambio.ToTable("CambiosClasificacion");
+            cambio.HasIndex(c => c.Fecha);
             cambio.Property(c => c.Persona).HasMaxLength(Solicitud.LongitudMaximaDato);
             cambio.Property(c => c.CategoriaAnterior).HasMaxLength(Catalogo.LongitudMaximaCodigo);
             cambio.Property(c => c.UrgenciaAnterior).HasMaxLength(Catalogo.LongitudMaximaCodigo);

@@ -1,0 +1,161 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using GestorSolicitudes.Nucleo;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace GestorSolicitudes.Pruebas.Integracion;
+
+public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>, IDisposable
+{
+    private const string Clave = "clave-de-pruebas";
+    private static int _contador;
+
+    private readonly WebApplicationFactory<Program> _api = Crear(bd);
+
+    private static WebApplicationFactory<Program> Crear(BaseDePruebas bd, IClasificador? ia = null) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
+        {
+            web.UseEnvironment("Pruebas");
+            web.UseSetting("ConnectionStrings:Gestor", bd.Conexion);
+            web.UseSetting("Seguridad:Clave", Clave);
+            web.UseSetting("Clasificacion:EsperaInicial", "00:00:00");
+            if (ia is not null)
+                web.ConfigureTestServices(servicios => servicios.AddSingleton(ia));
+        });
+
+    private static HttpClient Cliente(WebApplicationFactory<Program> api, string clave = Clave)
+    {
+        var cliente = api.CreateClient();
+        cliente.DefaultRequestHeaders.Add("X-Api-Key", clave);
+        return cliente;
+    }
+
+    private static object Nueva(string? id = null, string mensaje = "Mi pedido no ha llegado") =>
+        new { canal = "api", idExterno = id ?? $"n{Interlocked.Increment(ref _contador)}", contacto = "ana@ejemplo.test", mensaje };
+
+    private static async Task<JsonElement> Leer(HttpResponseMessage respuesta, HttpStatusCode esperado = HttpStatusCode.OK)
+    {
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        Assert.True(esperado == respuesta.StatusCode, $"{respuesta.StatusCode}: {texto}");
+        return JsonDocument.Parse(texto).RootElement;
+    }
+
+    private static async Task<string> Guardar(HttpClient cliente, object? datos = null) =>
+        (await Leer(await cliente.PostAsJsonAsync("/api/solicitudes", datos ?? Nueva()), HttpStatusCode.Created)).GetProperty("id").GetString()!;
+
+    public void Dispose() => _api.Dispose();
+
+    [Fact]
+    public async Task Sin_la_clave_correcta_no_se_accede()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _api.CreateClient().GetAsync("/api/solicitudes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Cliente(_api, "otra").GetAsync("/api/catalogo")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _api.CreateClient().GetAsync("/salud")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Repetir_un_envio_devuelve_la_misma_solicitud()
+    {
+        var cliente = Cliente(_api);
+        var id = await Guardar(cliente, Nueva("repetido"));
+        var segunda = await Leer(await cliente.PostAsJsonAsync("/api/solicitudes", Nueva("repetido")));
+        Assert.Equal(id, segunda.GetProperty("id").GetString());
+    }
+
+    [Fact]
+    public async Task Los_datos_incorrectos_explican_el_motivo()
+    {
+        var error = await Leer(await Cliente(_api).PostAsJsonAsync("/api/solicitudes", new { canal = "api", idExterno = "x" }), HttpStatusCode.BadRequest);
+        Assert.Equal("Falta el contacto. Falta el mensaje.", error.GetProperty("detail").GetString());
+    }
+
+    [Fact]
+    public async Task Sin_IA_una_persona_puede_completar_todo_el_recorrido()
+    {
+        var cliente = Cliente(_api);
+        var ruta = $"/api/solicitudes/{await Guardar(cliente)}";
+
+        var revision = await Leer(await cliente.PostAsync($"{ruta}/clasificar", null));
+        Assert.Equal("EnRevision", revision.GetProperty("estado").GetString());
+        Assert.Equal("ClasificadorNoDisponible", revision.GetProperty("motivoRevision").GetString());
+        Assert.Equal(3, revision.GetProperty("intentos").GetArrayLength());
+        await Leer(await cliente.PostAsync($"{ruta}/asignar", null), HttpStatusCode.Conflict);
+
+        var mala = new { categoria = "inventada", urgencia = "alta", persona = "Marta" };
+        await Leer(await cliente.PutAsJsonAsync($"{ruta}/clasificacion", mala), HttpStatusCode.BadRequest);
+        await Leer(await cliente.PutAsJsonAsync($"{ruta}/clasificacion", new { categoria = "retraso", urgencia = "alta", persona = "Marta" }));
+        await Leer(await cliente.PostAsync($"{ruta}/asignar", null));
+        await Leer(await cliente.PostAsync($"{ruta}/cerrar", null));
+
+        var final = await Leer(await cliente.GetAsync(ruta));
+        Assert.Equal("Cerrada", final.GetProperty("estado").GetString());
+        Assert.Equal("logistica", final.GetProperty("responsable").GetString());
+        Assert.Equal("Marta", final.GetProperty("cambios")[0].GetProperty("persona").GetString());
+    }
+
+    private sealed class IaFija(Propuesta propuesta) : IClasificador
+    {
+        public string Modelo => "fija";
+        public string VersionInstrucciones => "1";
+        public Task<Propuesta> ClasificarAsync(string mensaje, Catalogo catalogo, CancellationToken cancelacion) => Task.FromResult(propuesta);
+    }
+
+    [Fact]
+    public async Task Con_IA_acepta_lo_claro_y_revisa_lo_delicado()
+    {
+        await using var api = Crear(bd, new IaFija(new("factura", "media", false)));
+        var cliente = Cliente(api);
+        async Task<string?> Estado(string mensaje) =>
+            (await Leer(await cliente.PostAsync($"/api/solicitudes/{await Guardar(cliente, Nueva(mensaje: mensaje))}/clasificar", null)))
+                .GetProperty("estado").GetString();
+
+        Assert.Equal("Clasificada", await Estado("No encuentro la factura de octubre"));
+        Assert.Equal("EnRevision", await Estado("Lo pasaré a mi abogado"));
+    }
+
+    [Fact]
+    public async Task Las_paginas_no_repiten_ni_saltan_solicitudes()
+    {
+        var cliente = Cliente(_api);
+        var creadas = new List<string>();
+        for (var i = 0; i < 5; i++) creadas.Add(await Guardar(cliente));
+
+        var vistas = new List<string>();
+        long? cursor = 0;
+        while (cursor is not null)
+        {
+            var pagina = await Leer(await cliente.GetAsync($"/api/solicitudes?limite=2&despuesDe={cursor}"));
+            vistas.AddRange(pagina.GetProperty("solicitudes").EnumerateArray().Select(s => s.GetProperty("id").GetString()!));
+            cursor = pagina.GetProperty("siguiente").ValueKind == JsonValueKind.Null ? null : pagina.GetProperty("siguiente").GetInt64();
+        }
+        Assert.Equal(vistas.Count, vistas.Distinct().Count());
+        Assert.Equal(creadas, vistas.Where(creadas.Contains));
+    }
+
+    [Fact]
+    public async Task Una_solicitud_desconocida_devuelve_404() =>
+        Assert.Equal(HttpStatusCode.NotFound, (await Cliente(_api).GetAsync($"/api/solicitudes/{Guid.NewGuid()}")).StatusCode);
+}
+
+public class CatalogoPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>
+{
+    [Fact]
+    public async Task Se_cambia_entero_o_no_se_cambia()
+    {
+        await using var contexto = bd.Abrir();
+        var repositorio = new Infraestructura.RepositorioCatalogo(contexto);
+        await repositorio.ReemplazarAsync(new([new("b", "x"), new("a", "y", true)], ["alta", "baja"], ["virus"]));
+        await repositorio.ReemplazarAsync(new([new("accesos", "sistemas")], ["critica"]));
+
+        await using var otro = bd.Abrir();
+        var leido = await new Infraestructura.RepositorioCatalogo(otro).CargarAsync();
+        Assert.Equal(new Categoria("accesos", "sistemas"), Assert.Single(leido.Categorias));
+        Assert.Equal(["critica"], leido.Urgencias);
+        Assert.Empty(leido.ExpresionesDeRevision);
+        Assert.Throws<DatoNoValidoException>(() => new Api.DatosCatalogo(null, null, null).ACatalogo());
+    }
+}

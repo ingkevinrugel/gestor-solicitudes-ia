@@ -1,5 +1,8 @@
 namespace GestorSolicitudes.Nucleo;
 
+/// <summary>Un dato recibido no cumple las reglas. El mensaje se puede mostrar a quien lo envió.</summary>
+public sealed class DatoNoValidoException(string mensaje) : Exception(mensaje);
+
 public sealed record Categoria(string Codigo, string Responsable, bool ExigeRevision = false);
 
 /// <summary>
@@ -9,6 +12,7 @@ public sealed class Catalogo
 {
     public const int LongitudMaximaCodigo = 100;
     public const int LongitudMaximaResponsable = 200;
+    public const int LongitudMaximaExpresion = 200;
 
     private readonly Dictionary<string, Categoria> _categorias;
     private readonly Dictionary<string, string> _urgencias;
@@ -23,9 +27,9 @@ public sealed class Catalogo
         ExpresionesDeRevision = [.. expresionesDeRevision ?? []];
 
         if (_categorias.Values.Any(c => string.IsNullOrWhiteSpace(c.Responsable) || c.Responsable.Length > LongitudMaximaResponsable))
-            throw new ArgumentException($"Cada categoría necesita un responsable de hasta {LongitudMaximaResponsable} caracteres.", nameof(categorias));
-        if (ExpresionesDeRevision.Any(string.IsNullOrWhiteSpace))
-            throw new ArgumentException("Las expresiones de revisión no pueden estar vacías.", nameof(expresionesDeRevision));
+            throw new DatoNoValidoException($"Cada categoría necesita un responsable de hasta {LongitudMaximaResponsable} caracteres.");
+        if (ExpresionesDeRevision.Any(e => string.IsNullOrWhiteSpace(e) || e.Length > LongitudMaximaExpresion))
+            throw new DatoNoValidoException("Las expresiones de revisión no pueden estar vacías ni superar los 200 caracteres.");
     }
 
     public IReadOnlyCollection<Categoria> Categorias => _categorias.Values;
@@ -46,12 +50,14 @@ public sealed class Catalogo
         foreach (var elemento in elementos)
         {
             if (string.IsNullOrWhiteSpace(codigo(elemento)))
-                throw new ArgumentException($"Hay una {nombre} sin código.");
+                throw new DatoNoValidoException($"Hay una {nombre} sin código.");
+            if (codigo(elemento) != codigo(elemento).Trim())
+                throw new DatoNoValidoException($"El código «{codigo(elemento)}» tiene espacios al principio o al final.");
             if (codigo(elemento).Length > LongitudMaximaCodigo)
-                throw new ArgumentException($"El código de una {nombre} supera los {LongitudMaximaCodigo} caracteres.");
+                throw new DatoNoValidoException($"El código de una {nombre} supera los {LongitudMaximaCodigo} caracteres.");
             if (!indice.TryAdd(codigo(elemento).Trim(), elemento))
-                throw new ArgumentException($"La {nombre} «{codigo(elemento)}» está repetida.");
+                throw new DatoNoValidoException($"La {nombre} «{codigo(elemento)}» está repetida.");
         }
-        return indice.Count > 0 ? indice : throw new ArgumentException($"Hace falta al menos una {nombre}.");
+        return indice.Count > 0 ? indice : throw new DatoNoValidoException($"Hace falta al menos una {nombre}.");
     }
 }

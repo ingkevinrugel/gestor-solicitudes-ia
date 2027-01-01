@@ -82,9 +82,9 @@ public class SolicitudPruebas
     public void Una_correccion_no_valida_no_cambia_nada()
     {
         var solicitud = Clasificada();
-        Assert.Throws<ArgumentException>(() => solicitud.Corregir("inventada", "alta", "Marta", Atencion, Fecha));
-        Assert.Throws<ArgumentException>(() => solicitud.Corregir("factura", "alta", " ", Atencion, Fecha));
-        Assert.Throws<ArgumentException>(() => solicitud.Corregir("factura", "alta", new string('m', 321), Atencion, Fecha));
+        Assert.Throws<DatoNoValidoException>(() => solicitud.Corregir("inventada", "alta", "Marta", Atencion, Fecha));
+        Assert.Throws<DatoNoValidoException>(() => solicitud.Corregir("factura", "alta", " ", Atencion, Fecha));
+        Assert.Throws<DatoNoValidoException>(() => solicitud.Corregir("factura", "alta", new string('m', 321), Atencion, Fecha));
         Assert.Equal("retraso", solicitud.Categoria);
         Assert.Empty(solicitud.Cambios);
     }

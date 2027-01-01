@@ -4,6 +4,7 @@
     <Project Path="pruebas/GestorSolicitudes.Pruebas/GestorSolicitudes.Pruebas.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/GestorSolicitudes.Api/GestorSolicitudes.Api.csproj" />
     <Project Path="src/GestorSolicitudes.Infraestructura/GestorSolicitudes.Infraestructura.csproj" />
     <Project Path="src/GestorSolicitudes.Nucleo/GestorSolicitudes.Nucleo.csproj" />
   </Folder>

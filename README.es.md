@@ -12,7 +12,7 @@
 ![Pruebas](https://img.shields.io/badge/pruebas-xUnit-5E1F87)
 ![Estado](https://img.shields.io/badge/estado-en_desarrollo-F59E0B)
 
-[Estado](#estado) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura) · [Decisiones](#decisiones) · [Ejecutar las pruebas](#ejecutar-las-pruebas)
+[Estado](#estado) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura) · [Decisiones](#decisiones) · [Ejecutar la API](#ejecutar-la-api) · [Ejecutar las pruebas](#ejecutar-las-pruebas)
 
 </div>
 
@@ -22,7 +22,7 @@ Las empresas reciben solicitudes por formulario y correo. Alguien lee cada una, 
 
 Este proyecto automatiza ese trabajo sin dejar la última palabra a la IA: el modelo **propone** una categoría y una urgencia, y unas reglas escritas en C# **deciden** si se aceptan o si la solicitud pasa a una persona.
 
-El primer caso de uso es la atención al cliente de una distribuidora inventada. Para añadir otro negocio se cambia la configuración, no el núcleo. Todas las empresas, personas y mensajes son ficticios.
+El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una [empresa ficticia](docs/negocio.md) que vende suministros a otros negocios. Para añadir otro negocio se cambia la configuración, no el núcleo. Todas las empresas, personas y mensajes son ficticios.
 
 ## Estado
 
@@ -31,8 +31,8 @@ El primer caso de uso es la atención al cliente de una distribuidora inventada.
 | Núcleo: validación, estados, reglas, reintentos e historial de cambios | C# / .NET 10 | ✅ Hecho |
 | Pruebas automáticas | xUnit | ✅ Hecho |
 | Almacenamiento, protegido contra duplicados y ediciones simultáneas | SQL Server, Entity Framework Core 10 | ✅ Hecho |
-| API | ASP.NET Core | Previsto |
-| Modelo de IA local | Ollama | Previsto |
+| API: solicitudes, configuración e informe semanal, protegida con una clave | ASP.NET Core | ✅ Hecho |
+| Modelo de IA local. Hasta entonces, todo pasa a revisión humana | Ollama | Previsto |
 | Entrada, avisos e informe semanal | n8n | Previsto |
 | Pantalla de revisión | React | Previsto, después de la versión 1 |
 
@@ -89,9 +89,30 @@ El núcleo solo depende de .NET. No conoce la base de datos, el proveedor de IA 
 | Una sola API por capas | Fácil de desplegar y posible de dividir después |
 | Crecimiento documentado, no construido por adelantado | Cada cambio se hace cuando hay una necesidad real |
 
+## Ejecutar la API
+
+Requiere un SDK capaz de compilar .NET 10 y SQL Server en `localhost\SQLEXPRESS`. En desarrollo, la API crea su base de datos al arrancar.
+
+```bash
+dotnet user-secrets set "Seguridad:Clave" "elige-una-clave-larga" -p src/GestorSolicitudes.Api
+dotnet run --project src/GestorSolicitudes.Api
+```
+
+Abre <http://localhost:5100/swagger>, pulsa **Authorize** y escribe la clave.
+
+| Operación | Para qué sirve |
+|---|---|
+| `POST /api/solicitudes` | Guardar una solicitud. Repetir el envío devuelve la que ya existe |
+| `GET /api/solicitudes` | Listar por estado, página a página |
+| `POST /api/solicitudes/{id}/clasificar` | Pedir la clasificación a la IA |
+| `PUT /api/solicitudes/{id}/clasificacion` | Corregir la clasificación, conservando el valor anterior |
+| `POST /api/solicitudes/{id}/asignar` y `/cerrar` | Asignar y cerrar |
+| `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias y expresiones delicadas |
+| `GET /api/informes/semanal` | Informe semanal |
+
 ## Ejecutar las pruebas
 
-Requiere un SDK capaz de compilar .NET 10. Las pruebas de integración necesitan además SQL Server.
+Las pruebas de integración necesitan SQL Server; las del núcleo, no.
 
 ```bash
 git clone https://github.com/ingkevinrugel/gestor-solicitudes-ia.git
@@ -102,7 +123,7 @@ dotnet test pruebas/GestorSolicitudes.Pruebas.Integracion   # con SQL Server
 
 Las pruebas de integración crean una base temporal y la borran al terminar. Usan `localhost\SQLEXPRESS`, salvo que la variable de entorno `GESTOR_SQL` contenga otra cadena de conexión.
 
-Las pruebas cubren la validación, los cambios de estado, las correcciones humanas, los reintentos, la cancelación, un segundo negocio, los duplicados simultáneos y dos personas editando la misma solicitud.
+Las pruebas cubren la validación, los cambios de estado, las correcciones humanas, los reintentos, la cancelación, un segundo negocio, los duplicados simultáneos, dos personas editando la misma solicitud y la API de principio a fin. Una prueba carga 100.000 solicitudes y exige que el listado y el informe semanal respondan en menos de un segundo cada uno.
 
 Para crear la base de desarrollo:
 
@@ -114,10 +135,10 @@ dotnet ef database update -p src/GestorSolicitudes.Infraestructura -s src/Gestor
 
 | Carpeta | Contenido |
 |---|---|
-| [`src`](src) | El núcleo y la capa de acceso a datos |
+| [`src`](src) | El núcleo, la capa de acceso a datos y la API |
 | [`pruebas`](pruebas) | Pruebas automáticas |
 | [`datos`](datos) | 30 solicitudes ficticias para medir la IA |
-| [`docs`](docs) | [Especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md) y [guía de clasificación](docs/guia-clasificacion.md) |
+| [`docs`](docs) | [Negocio de ejemplo](docs/negocio.md), [especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md) y [guía de clasificación](docs/guia-clasificacion.md) |
 
 ## Autor
 

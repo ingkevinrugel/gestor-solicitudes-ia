@@ -22,6 +22,7 @@ Everything runs locally, with no paid services. Versions are those of the develo
 | n8n | 3.7.9 | Request form, notifications and weekly report | Connects forms, email and schedules without coding each connection. Free for internal use, under [its own licence](https://docs.n8n.io/sustainable-use-license/) |
 | Docker Desktop, with WSL | 4.103.0 | Running n8n | Isolated from the rest of the machine and easy to reproduce elsewhere. Free for personal use and small companies |
 | Mailpit | 1.35.1 | Test mailbox | Shows emails without really sending any |
+| GitHub Actions | | Building and running the tests on every change | Free for public repositories, and checks the project on a clean machine |
 | Git and GitHub | | Code history and publishing | Every change is explained |
 
 ## Alternatives ruled out

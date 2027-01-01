@@ -9,7 +9,8 @@
 **Un núcleo reutilizable en .NET que valida solicitudes, las clasifica con IA y las pasa a una persona cuando la IA falla o duda.**
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
-![Pruebas](https://img.shields.io/badge/pruebas-xUnit-5E1F87)
+[![Pruebas](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml)
+[![Licencia](https://img.shields.io/badge/licencia-MIT-05323A)](LICENSE)
 ![Estado](https://img.shields.io/badge/estado-en_desarrollo-F59E0B)
 
 [Estado](#estado) · [Cómo funciona](#cómo-funciona) · [Arquitectura](#arquitectura) · [Decisiones](#decisiones) · [Ejecutar la API](#ejecutar-la-api) · [Ejecutar las pruebas](#ejecutar-las-pruebas)
@@ -45,7 +46,7 @@ n8n envía los avisos. Una solicitud se marca como avisada solo cuando su correo
 | Parte | Tecnología | Estado |
 |---|---|---|
 | Núcleo: validación, estados, reglas, reintentos e historial de cambios | C# / .NET 10 | ✅ Hecho |
-| Pruebas automáticas | xUnit | ✅ Hecho |
+| Pruebas automáticas, también en GitHub con cada cambio | xUnit, Vitest, GitHub Actions | ✅ Hecho |
 | Almacenamiento, protegido contra duplicados y ediciones simultáneas | SQL Server, Entity Framework Core 10 | ✅ Hecho |
 | API: solicitudes, configuración e informe semanal, protegida con una clave | ASP.NET Core | ✅ Hecho |
 | Conexión con un modelo de IA local. Sin modelo configurado, todo pasa a revisión humana | Ollama | ✅ Hecho. [Resultados](docs/resultados-ia.md) |
@@ -194,6 +195,10 @@ dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s ba
 | [`automatizacion`](automatizacion) | Los flujos de n8n y su instalación con Docker |
 | [`datos`](datos) | 30 solicitudes ficticias para medir la IA |
 | [`docs`](docs) | [Negocio de ejemplo](docs/negocio.md), [especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md), [guía de clasificación](docs/guia-clasificacion.md), [resultados de la IA](docs/resultados-ia.md), [automatización](docs/automatizacion.md), [herramientas y motivos](docs/herramientas.md) y [preparar un equipo nuevo](docs/equipo-nuevo.md) |
+
+## Licencia
+
+[MIT](LICENSE): puedes usar y modificar el código si conservas el aviso de autoría. n8n y las demás herramientas tienen su propia licencia.
 
 ## Autor
 

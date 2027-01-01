@@ -1,0 +1,66 @@
+# Compila el proyecto y pasa todas las pruebas en un equipo limpio, con cada cambio.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Si llega otro cambio, no hace falta terminar de probar el anterior.
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: Núcleo y API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2025-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Solo existe durante estas pruebas.
+          MSSQL_SA_PASSWORD: Solo-para-pruebas-1
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P Solo-para-pruebas-1 -C -Q 'SELECT 1'"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      GESTOR_SQL: Server=localhost;User Id=sa;Password=Solo-para-pruebas-1;TrustServerCertificate=True
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build
+      - name: Pruebas del núcleo
+        run: dotnet test pruebas/GestorSolicitudes.Pruebas --no-build
+      - name: Pruebas de integración con SQL Server
+        run: dotnet test pruebas/GestorSolicitudes.Pruebas.Integracion --no-build
+
+  pantallas:
+    name: Pantallas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm test

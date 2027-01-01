@@ -9,7 +9,8 @@
 **A reusable .NET core that validates requests, classifies them with AI and hands them to a person whenever the AI fails or is unsure.**
 
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-xUnit-5E1F87)
+[![Tests](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml/badge.svg)](https://github.com/ingkevinrugel/gestor-solicitudes-ia/actions/workflows/pruebas.yml)
+[![License](https://img.shields.io/badge/license-MIT-05323A)](LICENSE)
 ![Status](https://img.shields.io/badge/status-in_development-F59E0B)
 
 [Status](#status) · [How it works](#how-it-works) · [Architecture](#architecture) · [Design decisions](#design-decisions) · [Run the API](#run-the-api) · [Run the tests](#run-the-tests)
@@ -45,7 +46,7 @@ n8n sends the notifications. A request is marked as notified only once its email
 | Part | Technology | Status |
 |---|---|---|
 | Core: validation, states, rules, retries and change history | C# / .NET 10 | ✅ Done |
-| Automated tests | xUnit | ✅ Done |
+| Automated tests, also run on GitHub on every change | xUnit, Vitest, GitHub Actions | ✅ Done |
 | Storage, with duplicate and edit-conflict protection | SQL Server, Entity Framework Core 10 | ✅ Done |
 | API: requests, settings and weekly report, protected by a key | ASP.NET Core | ✅ Done |
 | Connection to a local AI model. With no model configured, every request goes to human review | Ollama | ✅ Done. [Results, in Spanish](docs/resultados-ia.md) |
@@ -196,6 +197,10 @@ dotnet ef database update -p backend/src/GestorSolicitudes.Infraestructura -s ba
 | [`docs`](docs) | [Tools and why they were chosen](docs/tools.md). In Spanish: specification, architecture, classification guide, AI results and setting up a new machine |
 
 The code uses Spanish names because that is the language of the business it models.
+
+## License
+
+[MIT](LICENSE): you may use and modify the code as long as you keep the copyright notice. n8n and the other tools have their own licences.
 
 ## Author
 

@@ -22,6 +22,7 @@ Todo funciona en local y sin servicios de pago. Las versiones son las del equipo
 | n8n | 3.7.9 | Formulario de entrada, avisos e informe semanal | Conecta formularios, correo y horarios sin programar cada conexión. Gratis para uso interno, con [licencia propia](https://docs.n8n.io/sustainable-use-license/) |
 | Docker Desktop, con WSL | 4.103.0 | Ejecutar n8n | Aislado del resto del equipo y fácil de reproducir en otro. Gratis para uso personal y empresas pequeñas |
 | Mailpit | 1.35.1 | Buzón de prueba | Permite ver los correos sin enviar ninguno de verdad |
+| GitHub Actions | | Compilar y pasar las pruebas con cada cambio | Gratis para repositorios públicos, y comprueba el proyecto en un equipo limpio |
 | Git y GitHub | | Historial y publicación del código | Cada cambio queda explicado |
 
 ## Alternativas descartadas

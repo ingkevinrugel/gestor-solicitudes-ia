@@ -16,8 +16,7 @@ public interface IRepositorioSolicitudes
     Task GuardarAsync(CancellationToken cancelacion = default);
 }
 
-public sealed class ConflictoDeEdicionException(Exception causa)
-    : Exception("La solicitud cambió mientras se editaba. Hay que cargarla de nuevo.", causa);
+public sealed class ConflictoDeEdicionException(string mensaje, Exception? causa = null) : Exception(mensaje, causa);
 
 public sealed record ResultadoRecepcion(Solicitud? Solicitud, bool YaExistia, IReadOnlyList<string> Errores);
 

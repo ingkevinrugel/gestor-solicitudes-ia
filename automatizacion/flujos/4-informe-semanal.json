@@ -114,7 +114,7 @@
         "toEmail": "={{ $('Ajustes').first().json.destinatario }}",
         "subject": "=Solicitudes del {{ DateTime.fromISO($json.desde).toFormat('d/M') }} al {{ DateTime.fromISO($json.hasta).toFormat('d/M/yyyy') }}",
         "emailFormat": "text",
-        "text": "=Recibidas: {{ $json.recibidas }}{{ $json.porCategoria.map(c => '\\n  ' + (c.categoria ?? 'sin clasificar') + ': ' + c.total).join('') }}\n\nCorregidas por una persona: {{ $json.corregidas }}\nPendientes ahora, de cualquier semana: {{ $json.pendientes }}",
+        "text": "=Recibidas: {{ $json.recibidas }}{{ $json.porCategoria.map(c => '\\n  ' + (c.categoria ?? 'sin clasificar') + ': ' + c.total).join('') }}\n\nClasificadas por la IA sin ayuda: {{ $json.resueltasPorIA }}\nDecididas por personas: {{ $json.decididasPorPersonas }}\nSin decidir: {{ $json.recibidas - $json.resueltasPorIA - $json.decididasPorPersonas }}\n\nPendientes ahora, de cualquier semana: {{ $json.pendientes }}",
         "options": {
           "appendAttribution": false
         }

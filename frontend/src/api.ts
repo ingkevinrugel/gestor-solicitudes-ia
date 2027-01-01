@@ -30,7 +30,25 @@ export interface Solicitud extends Comun {
 }
 
 export interface Pagina { solicitudes: Resumen[]; siguiente: number | null }
-export interface Catalogo { categorias: { codigo: string; responsable: string }[]; urgencias: string[] }
+export interface Catalogo {
+  categorias: { codigo: string; responsable: string; exigeRevision: boolean }[];
+  urgencias: string[];
+  expresionesDeRevision: string[];
+  guia: string;
+  /** Se devuelve al guardar, para no pisar los cambios de otra persona. */
+  version: string;
+}
+/** Las fechas llegan como «2026-12-28». */
+export interface Informe {
+  desde: string;
+  hasta: string;
+  recibidas: number;
+  porCategoria: { categoria: string | null; total: number }[];
+  porDia: { dia: string; total: number }[];
+  resueltasPorIA: number;
+  decididasPorPersonas: number;
+  pendientes: number;
+}
 export interface Sesion { nombre: string }
 
 export class ErrorApi extends Error {
@@ -70,6 +88,8 @@ export const api = {
     pedir<Pagina>(`solicitudes?limite=50&despuesDe=${despuesDe}${estado ? `&estado=${estado}` : ''}`),
   ver: (id: string) => pedir<Solicitud>(`solicitudes/${id}`),
   catalogo: () => pedir<Catalogo>('catalogo'),
+  guardarCatalogo: (catalogo: Catalogo) => pedir<Catalogo>('catalogo', 'PUT', catalogo),
+  informe: (dia: string | null) => pedir<Informe>(`informes/semanal?${dia ? `dia=${encodeURIComponent(dia)}` : 'actual=true'}`),
   clasificar: (id: string) => pedir<Solicitud>(`solicitudes/${id}/clasificar`, 'POST'),
   corregir: (id: string, categoria: string, urgencia: string) =>
     pedir<Solicitud>(`solicitudes/${id}/clasificacion`, 'PUT', { categoria, urgencia }),

@@ -1,3 +1,4 @@
+using GestorSolicitudes.Infraestructura;
 using GestorSolicitudes.Nucleo;
 
 namespace GestorSolicitudes.Api;
@@ -8,10 +9,10 @@ public sealed record Correccion(string? Categoria, string? Urgencia, string? Per
 
 public sealed record DatosCatalogo(
     IReadOnlyList<Categoria>? Categorias, IReadOnlyList<string>? Urgencias, IReadOnlyList<string>? ExpresionesDeRevision,
-    string? Guia = null)
+    string? Guia = null, string? Version = null)
 {
     public static DatosCatalogo Desde(Catalogo catalogo) =>
-        new([.. catalogo.Categorias], [.. catalogo.Urgencias], catalogo.ExpresionesDeRevision, catalogo.Guia);
+        new([.. catalogo.Categorias], [.. catalogo.Urgencias], catalogo.ExpresionesDeRevision, catalogo.Guia, RepositorioCatalogo.Version(catalogo));
 
     public Catalogo ACatalogo() => new(Categorias ?? [], Urgencias ?? [], ExpresionesDeRevision, Guia);
 }

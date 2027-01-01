@@ -12,10 +12,15 @@ public sealed record Pagina(IReadOnlyList<ResumenSolicitud> Solicitudes, long? S
 
 public sealed record TotalPorCategoria(string? Categoria, int Total);
 
+public sealed record TotalPorDia(DateOnly Dia, int Total);
+
 /// <param name="Pendientes">Solicitudes sin cerrar ahora mismo, de cualquier semana.</param>
-/// <param name="Corregidas">Solicitudes que una persona corrigió durante la semana.</param>
+/// <param name="Corregidas">Solicitudes que una persona corrigió durante la semana, aunque llegaran antes.</param>
+/// <param name="ResueltasPorIA">De las recibidas, las que se clasificaron sin que interviniera nadie.</param>
+/// <param name="DecididasPorPersonas">De las recibidas, las que una persona corrigió o confirmó.</param>
 public sealed record InformeSemanal(
-    DateOnly Desde, DateOnly Hasta, int Recibidas, IReadOnlyList<TotalPorCategoria> PorCategoria, int Pendientes, int Corregidas);
+    DateOnly Desde, DateOnly Hasta, int Recibidas, IReadOnlyList<TotalPorCategoria> PorCategoria, int Pendientes, int Corregidas,
+    IReadOnlyList<TotalPorDia> PorDia, int ResueltasPorIA, int DecididasPorPersonas);
 
 /// <summary>Lecturas que SQL Server resuelve sin cargar las solicitudes completas en memoria.</summary>
 public sealed class Consultas(GestorContexto contexto)
@@ -66,10 +71,10 @@ public sealed class Consultas(GestorContexto contexto)
         return Enum.GetValues<EstadoSolicitud>().ToDictionary(e => e, e => totales.GetValueOrDefault(e));
     }
 
-    /// <param name="dia">Cualquier día de la semana que se quiere consultar.</param>
-    public async Task<InformeSemanal> InformeAsync(DateOnly dia, TimeZoneInfo zona, CancellationToken cancelacion = default)
+    /// <param name="diaDeLaSemana">Cualquier día de la semana que se quiere consultar.</param>
+    public async Task<InformeSemanal> InformeAsync(DateOnly diaDeLaSemana, TimeZoneInfo zona, CancellationToken cancelacion = default)
     {
-        var lunes = dia.AddDays(-(((int)dia.DayOfWeek + 6) % 7));
+        var lunes = diaDeLaSemana.AddDays(-(((int)diaDeLaSemana.DayOfWeek + 6) % 7));
         var (desde, hasta) = (Medianoche(lunes), Medianoche(lunes.AddDays(7)));
         var deLaSemana = contexto.Solicitudes.Where(s => s.RecibidaEn >= desde && s.RecibidaEn < hasta);
 
@@ -80,10 +85,22 @@ public sealed class Consultas(GestorContexto contexto)
         var pendientes = await contexto.Solicitudes.CountAsync(s => s.Estado != EstadoSolicitud.Cerrada, cancelacion);
         var corregidas = await contexto.Solicitudes.CountAsync(
             s => s.Cambios.Any(c => c.Fecha >= desde && c.Fecha < hasta), cancelacion);
+        var resueltasPorIA = await deLaSemana.CountAsync(
+            s => s.Estado != EstadoSolicitud.Recibida && s.Estado != EstadoSolicitud.EnRevision && !s.Cambios.Any(), cancelacion);
+        var decididas = await deLaSemana.CountAsync(s => s.Cambios.Any(), cancelacion);
+
+        // Día a día, porque con el cambio de hora un día puede tener 23 o 25 horas.
+        var porDia = new List<TotalPorDia>();
+        for (var dia = lunes; dia < lunes.AddDays(7); dia = dia.AddDays(1))
+        {
+            var (inicio, fin) = (Medianoche(dia), Medianoche(dia.AddDays(1)));
+            porDia.Add(new(dia, await contexto.Solicitudes.CountAsync(s => s.RecibidaEn >= inicio && s.RecibidaEn < fin, cancelacion)));
+        }
 
         return new InformeSemanal(
             lunes, lunes.AddDays(6), porCategoria.Sum(c => c.Total),
-            [.. porCategoria.OrderByDescending(c => c.Total).ThenBy(c => c.Categoria)], pendientes, corregidas);
+            [.. porCategoria.OrderByDescending(c => c.Total).ThenBy(c => c.Categoria)], pendientes, corregidas,
+            porDia, resueltasPorIA, decididas);
 
         DateTimeOffset Medianoche(DateOnly fecha)
         {

@@ -30,6 +30,10 @@ El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una 
 
 Revisar es completar una frase. La IA la trae rellena, la persona la corrige si hace falta y el cambio queda a su nombre.
 
+![Resumen de la semana: una frase con las cifras y dos gráficos](docs/imagenes/resumen.png)
+
+El resumen también es una frase. En amarillo, lo que espera a una persona.
+
 ![Entrada a la aplicación](docs/imagenes/entrada.png)
 
 ![Flujo de n8n que envía los avisos y marca los que han salido](docs/imagenes/automatizacion.png)
@@ -48,7 +52,7 @@ n8n envía los avisos. Una solicitud se marca como avisada solo cuando su correo
 | Formulario de entrada, avisos por correo e informe semanal | n8n en Docker | ✅ Hecho. [Cómo funciona](docs/automatizacion.md) |
 | Entrada por correo | n8n | Previsto |
 | Pantallas de bandeja y revisión, con inicio de sesión | React, TypeScript | ✅ Hecho |
-| Pantallas de resumen y configuración | React, TypeScript | Previsto |
+| Pantallas de resumen semanal y configuración | React, TypeScript | ✅ Hecho |
 
 Todo está pensado para funcionar en local y sin servicios de pago.
 
@@ -153,7 +157,7 @@ Las personas entran con usuario y contraseña; los programas, como n8n, con la c
 | `POST /api/solicitudes/{id}/procesar` | Clasificar y asignar en un paso. Repetirlo no cambia nada |
 | `PUT /api/solicitudes/{id}/clasificacion` | Corregir la clasificación, conservando el valor anterior |
 | `POST /api/solicitudes/{id}/asignar` y `/cerrar` | Asignar y cerrar |
-| `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias, expresiones delicadas y la guía para la IA |
+| `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias, expresiones delicadas y la guía para la IA. Si dos personas editan a la vez, no se pisan |
 | `GET /api/avisos` y `POST /api/avisos/{id}/enviado` | Avisos pendientes de enviar, y marcarlos cuando han salido |
 | `GET /api/informes/semanal` | Informe semanal |
 

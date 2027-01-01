@@ -123,6 +123,8 @@ function Hueco({ nombre, valor, opciones, alCambiar }: {
   return (
     <select className="hueco" aria-label={nombre} value={valor} onChange={(e) => alCambiar(e.target.value)}>
       <option value="" disabled>elige</option>
+      {/* Una categoría que ya no está en la configuración se sigue viendo. */}
+      {valor && !opciones.includes(valor) && <option value={valor} disabled>{texto(valor)}</option>}
       {opciones.map((o) => <option key={o} value={o}>{texto(o)}</option>)}
     </select>
   );

@@ -41,6 +41,23 @@ export function haceCuanto(fecha: string, ahora = Date.now()) {
   return relativo.format(Math.round(minutos / 60 / 24), 'day');
 }
 
+// Las fechas sin hora se tratan en UTC: con la hora local podrían caer en el día anterior.
+const enUtc = (fecha: string) => new Date(`${fecha}T00:00:00Z`);
+const diaCorto = new Intl.DateTimeFormat('es', { weekday: 'short', timeZone: 'UTC' });
+const diaLargo = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const rango = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+export const dia = (fecha: string, forma: 'corto' | 'largo') => (forma === 'corto' ? diaCorto : diaLargo).format(enUtc(fecha));
+export const semana = (desde: string, hasta: string) => `Semana del ${rango.formatRange(enUtc(desde), enUtc(hasta)).replace(/\s*[–-]\s*/, ' al ')}`;
+export function sumarDias(fecha: string, dias: number) {
+  const nueva = enUtc(fecha);
+  nueva.setUTCDate(nueva.getUTCDate() + dias);
+  return nueva.toISOString().slice(0, 10);
+}
+
+export const numero = (total: number, singular: string, plural: string) => `${total.toLocaleString('es')} ${total === 1 ? singular : plural}`;
+export const porcentaje = (parte: number) => parte.toLocaleString('es', { style: 'percent', maximumFractionDigits: 0 });
+export const enumerar = (palabras: string[]) => new Intl.ListFormat('es', { type: 'conjunction' }).format(palabras);
+
 /** La API envía la duración como «00:00:04.8120000». */
 export function segundos(duracion: string) {
   const [h, m, s] = duracion.split(':').map(Number);

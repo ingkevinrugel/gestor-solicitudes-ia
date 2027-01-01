@@ -42,7 +42,7 @@ public sealed class RepositorioSolicitudes(GestorContexto contexto) : IRepositor
         }
         catch (DbUpdateConcurrencyException error)
         {
-            throw new ConflictoDeEdicionException(error);
+            throw new ConflictoDeEdicionException("La solicitud cambió mientras se editaba. Hay que cargarla de nuevo.", error);
         }
     }
 }

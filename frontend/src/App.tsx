@@ -1,14 +1,18 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { api, ErrorApi } from './api';
+import { Marco } from './componentes/Marco';
 import { Bandeja } from './paginas/Bandeja';
+import { Configuracion, type Borrador } from './paginas/Configuracion';
 import { Entrada } from './paginas/Entrada';
+import { Resumen } from './paginas/Resumen';
 
 const sinSesion = (error: unknown) => error instanceof ErrorApi && error.codigo === 401;
 
 export function App() {
   const cliente = useQueryClient();
+  const [borrador, setBorrador] = useState<Borrador | null>(null);
   const sesion = useQuery({
     queryKey: ['sesion'],
     queryFn: () => api.sesion().catch((error) => { if (sinSesion(error)) return null; throw error; }),
@@ -35,13 +39,18 @@ export function App() {
   async function salir() {
     await api.salir();
     cliente.setQueryData(['sesion'], null);
+    setBorrador(null);
     // Borra los datos descargados, para que no los vea quien entre después.
     cliente.removeQueries({ predicate: (consulta) => consulta.queryKey[0] !== 'sesion' });
   }
 
   return (
     <Routes>
-      <Route path="/:filtro/:id?" element={<Bandeja persona={sesion.data.nombre} alSalir={salir} />} />
+      <Route element={<Marco persona={sesion.data.nombre} alSalir={salir} />}>
+        <Route path="/resumen" element={<Resumen />} />
+        <Route path="/configuracion" element={<Configuracion borrador={borrador} alEditar={setBorrador} />} />
+        <Route path="/:filtro/:id?" element={<Bandeja />} />
+      </Route>
       <Route path="*" element={<Navigate to="/revisar" replace />} />
     </Routes>
   );

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using GestorSolicitudes.Nucleo;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,10 +50,21 @@ public sealed class RepositorioCatalogo(GestorContexto contexto)
             guia?.Texto);
     }
 
+    /// <summary>Cambia cuando cambia cualquier dato del catálogo.</summary>
+    public static string Version(Catalogo c) => Convert.ToHexString(SHA256.HashData(
+        JsonSerializer.SerializeToUtf8Bytes(new { c.Categorias, c.Urgencias, c.ExpresionesDeRevision, c.Guia })));
+
     /// <summary>Sustituye todo el catálogo, o nada si falla.</summary>
-    public async Task ReemplazarAsync(Catalogo catalogo, CancellationToken cancelacion = default)
+    /// <param name="version">La del catálogo que se editó. Sin ella no se comprueba si otra persona lo cambió.</param>
+    public async Task ReemplazarAsync(Catalogo catalogo, string? version = null, CancellationToken cancelacion = default)
     {
         await using var transaccion = await contexto.Database.BeginTransactionAsync(cancelacion);
+        // Quien llegue a la vez espera aquí, y después ve los cambios del primero.
+        await contexto.Database.ExecuteSqlAsync(
+            $"EXEC sp_getapplock @Resource = 'catalogo', @LockMode = 'Exclusive', @LockOwner = 'Transaction'", cancelacion);
+        if (version is not null && version != Version(await CargarAsync(cancelacion)))
+            throw new ConflictoDeEdicionException("Otra persona cambió la configuración mientras la editabas.");
+
         await contexto.Set<CategoriaGuardada>().ExecuteDeleteAsync(cancelacion);
         await contexto.Set<UrgenciaGuardada>().ExecuteDeleteAsync(cancelacion);
         await contexto.Set<ExpresionGuardada>().ExecuteDeleteAsync(cancelacion);

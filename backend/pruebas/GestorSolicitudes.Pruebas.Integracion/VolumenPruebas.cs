@@ -43,6 +43,9 @@ public class VolumenPruebas(BaseDePruebas bd, ITestOutputHelper salida) : IClass
         Assert.All(informe.PorCategoria, c => Assert.Equal(169 * 30, c.Total));
         Assert.Equal(Total / 10, informe.Pendientes);
         Assert.Equal(169 * 60 / 20, informe.Corregidas);
+        Assert.Equal([1440, 1440, 1440, 1440, 1440, 1440, 1500], informe.PorDia.Select(d => d.Total));
+        Assert.Equal(169 * 60 * 9 / 10, informe.ResueltasPorIA);
+        Assert.Equal(169 * 60 / 20, informe.DecididasPorPersonas);
     }
 
     private async Task<T> Medir<T>(string nombre, Func<Task<T>> accion)

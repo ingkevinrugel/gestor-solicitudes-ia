@@ -278,4 +278,25 @@ public class CatalogoPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>
         Assert.Equal("accesos: contraseñas", leido.Guia);
         Assert.Throws<DatoNoValidoException>(() => new Api.DatosCatalogo(null, null, null).ACatalogo());
     }
+
+    [Fact]
+    public async Task Si_dos_personas_lo_editan_a_la_vez_solo_se_guarda_el_primer_cambio()
+    {
+        await using (var contexto = bd.Abrir())
+            await new Infraestructura.RepositorioCatalogo(contexto).ReemplazarAsync(new([new("a", "x")], ["alta"]));
+        var version = Infraestructura.RepositorioCatalogo.Version(new([new("a", "x")], ["alta"]));
+
+        async Task<bool> Guardar(string responsable)
+        {
+            await using var contexto = bd.Abrir();
+            try { await new Infraestructura.RepositorioCatalogo(contexto).ReemplazarAsync(new([new("a", responsable)], ["alta"]), version); }
+            catch (ConflictoDeEdicionException) { return false; }
+            return true;
+        }
+
+        var guardados = await Task.WhenAll(Guardar("uno"), Guardar("dos"));
+        Assert.Single(guardados, g => g);
+        await using var final = bd.Abrir();
+        Assert.Equal(guardados[0] ? "uno" : "dos", Assert.Single((await new Infraestructura.RepositorioCatalogo(final).CargarAsync()).Categorias).Responsable);
+    }
 }

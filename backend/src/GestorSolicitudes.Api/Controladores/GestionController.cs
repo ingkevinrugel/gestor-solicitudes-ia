@@ -12,20 +12,20 @@ public sealed class GestionController(RepositorioCatalogo catalogos, Consultas c
     public async Task<DatosCatalogo> VerCatalogo(CancellationToken cancelacion) =>
         DatosCatalogo.Desde(await catalogos.CargarAsync(cancelacion));
 
-    /// <summary>Sustituye el catálogo entero. Lo que no se envíe queda vacío, incluida la guía para la IA.</summary>
+    /// <summary>Sustituye el catálogo entero. Lo que no se envíe queda vacío, incluida la guía para la IA. Con «version», se rechaza si otra persona lo cambió antes.</summary>
     [HttpPut("catalogo")]
     public async Task<DatosCatalogo> CambiarCatalogo(DatosCatalogo datos, CancellationToken cancelacion)
     {
         var catalogo = datos.ACatalogo();
-        await catalogos.ReemplazarAsync(catalogo, cancelacion);
+        await catalogos.ReemplazarAsync(catalogo, datos.Version, cancelacion);
         return DatosCatalogo.Desde(catalogo);
     }
 
-    /// <summary>Informe de lunes a domingo. Sin fecha, devuelve el de la semana pasada.</summary>
+    /// <summary>Informe de lunes a domingo de la semana que contiene ese día. Sin fecha, el de la semana pasada; con «actual», el de esta.</summary>
     [HttpGet("informes/semanal")]
-    public Task<InformeSemanal> Informe(DateOnly? dia, CancellationToken cancelacion)
+    public Task<InformeSemanal> Informe(DateOnly? dia, bool actual, CancellationToken cancelacion)
     {
         var hoy = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(reloj.GetUtcNow(), zona).DateTime);
-        return consultas.InformeAsync(dia ?? hoy.AddDays(-7), zona, cancelacion);
+        return consultas.InformeAsync(dia ?? (actual ? hoy : hoy.AddDays(-7)), zona, cancelacion);
     }
 }

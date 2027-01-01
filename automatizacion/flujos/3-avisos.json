@@ -118,7 +118,7 @@
       ],
       "parameters": {
         "fromEmail": "Gestor de solicitudes <gestor@distribuidora.test>",
-        "toEmail": "={{ $json.estado === 'EnRevision' ? $('Ajustes').first().json.revision : $json.responsable }}@{{ $('Ajustes').first().json.dominio }}",
+        "toEmail": "={{ $json.estado === 'EnRevision' ? $('Ajustes').first().json.revision : $json.responsable }}{{ $json.estado !== 'EnRevision' && $json.responsable.includes('@') ? '' : '@' + $('Ajustes').first().json.dominio }}",
         "subject": "={{ $json.urgencia === 'alta' ? '[Urgente] ' : '' }}{{ $json.estado === 'EnRevision' ? 'Solicitud pendiente de revisar' : 'Nueva solicitud: ' + $json.categoria }}",
         "emailFormat": "text",
         "text": "={{ $json.estado === 'EnRevision' ? 'Esta solicitud necesita que una persona confirme su clasificación.' : 'Se te ha asignado esta solicitud.' }}\n\nContacto: {{ $json.contacto }}\nCategoría: {{ $json.categoria ?? 'sin decidir' }}\nUrgencia: {{ $json.urgencia ?? 'sin decidir' }}\n\n{{ $json.extracto }}\n\nAbrir: {{ $('Ajustes').first().json.web }}/{{ $json.estado === 'EnRevision' ? 'revisar' : 'asignadas' }}/{{ $json.id }}",

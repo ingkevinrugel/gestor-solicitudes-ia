@@ -30,6 +30,10 @@ The first use case is customer service at **Distribuidora Demo**, a [fictional c
 
 Reviewing means completing a sentence. The AI fills it in, the person corrects it if needed, and the change is recorded under their name.
 
+![Weekly summary: a sentence with the figures and two charts](docs/imagenes/resumen.png)
+
+The summary is a sentence too. Whatever is waiting for a person is in yellow.
+
 ![Login screen](docs/imagenes/entrada.png)
 
 ![n8n flow that sends notifications and marks the ones that went out](docs/imagenes/automatizacion.png)
@@ -48,7 +52,7 @@ n8n sends the notifications. A request is marked as notified only once its email
 | Request form, email notifications and weekly report | n8n on Docker | ✅ Done. [How it works, in Spanish](docs/automatizacion.md) |
 | Intake by email | n8n | Planned |
 | Inbox and review screens, with login | React, TypeScript | ✅ Done |
-| Summary and settings screens | React, TypeScript | Planned |
+| Weekly summary and settings screens | React, TypeScript | ✅ Done |
 
 Everything is designed to run locally, with no paid services.
 
@@ -153,7 +157,7 @@ People sign in with a user and password; programs such as n8n use the key.
 | `POST /api/solicitudes/{id}/procesar` | Classify and assign in one step. Repeating it changes nothing |
 | `PUT /api/solicitudes/{id}/clasificacion` | Correct the classification, keeping the previous value |
 | `POST /api/solicitudes/{id}/asignar` and `/cerrar` | Assign and close |
-| `GET` and `PUT /api/catalogo` | View and change categories, urgencies, sensitive expressions and the guide for the AI |
+| `GET` and `PUT /api/catalogo` | View and change categories, urgencies, sensitive expressions and the guide for the AI. Two people editing at once cannot overwrite each other |
 | `GET /api/avisos` and `POST /api/avisos/{id}/enviado` | Notifications still to be sent, and marking them once they are |
 | `GET /api/informes/semanal` | Weekly report |
 

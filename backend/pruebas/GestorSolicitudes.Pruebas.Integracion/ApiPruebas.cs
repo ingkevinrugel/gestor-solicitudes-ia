@@ -330,6 +330,31 @@ public sealed class ApiPruebas(BaseDePruebas bd) : IClassFixture<BaseDePruebas>,
     }
 
     [Fact]
+    public async Task En_revision_se_contesta_confirmando_la_clasificacion_y_se_ensena_despues()
+    {
+        await using var api = Crear(bd, new IaFija(new("stock", "media", true)), elector: new ElectorFijo(null));
+        var navegador = api.CreateClient();
+        await Leer(await navegador.PostAsJsonAsync("/api/sesion", new { cuenta = "marta", clave = ClaveDeMarta }));
+        var ruta = $"/api/solicitudes/{await Guardar(navegador, new { canal = "api", idExterno = "directa", contacto = "directa@ejemplo.test", mensaje = "Un amigo me habló de un 10 %" })}";
+        Assert.Equal("EnRevision", (await Leer(await navegador.PostAsync($"{ruta}/procesar", null))).GetProperty("estado").GetString());
+
+        await Leer(await navegador.PostAsJsonAsync($"{ruta}/responder", new { texto = "Sí." }), HttpStatusCode.Conflict); // Falta confirmar.
+        await Leer(await navegador.PostAsJsonAsync($"{ruta}/responder", new { texto = " ", categoria = "stock", urgencia = "media" }), HttpStatusCode.BadRequest);
+        var intacta = await Leer(await navegador.GetAsync(ruta));
+        Assert.Equal(("EnRevision", 0), (intacta.GetProperty("estado").GetString(), intacta.GetProperty("cambios").GetArrayLength()));
+
+        var cerrada = await Leer(await navegador.PostAsJsonAsync($"{ruta}/responder", new { texto = "Sí.", categoria = "stock", urgencia = "media" }));
+        Assert.Equal("Cerrada", cerrada.GetProperty("estado").GetString());
+        Assert.Equal("Marta Ruiz", Assert.Single(cerrada.GetProperty("cambios").EnumerateArray()).GetProperty("persona").GetString());
+        Assert.Equal(["Espera", "Persona"], (await Correos(navegador, "directa@ejemplo.test")).Select(c => c.GetProperty("tipo").GetString()));
+
+        var nueva = new { codigo = "oferta de un amigo", cuando = "pregunta por la oferta de un conocido", texto = "Sí, un 10 %." };
+        var catalogo = await Leer(await navegador.PostAsJsonAsync("/api/catalogo/respuestas", nueva));
+        Assert.Equal("Sí, un 10 %.", catalogo.GetProperty("respuestas").EnumerateArray().Last().GetProperty("texto").GetString());
+        await Leer(await navegador.PostAsJsonAsync("/api/catalogo/respuestas", nueva), HttpStatusCode.BadRequest); // Ese nombre ya existe.
+    }
+
+    [Fact]
     public async Task Procesar_a_la_vez_llama_a_la_IA_una_sola_vez()
     {
         var ia = new IaFija(new("factura", "media", false), milisegundos: 300);

@@ -12,7 +12,7 @@ const base: Solicitud = {
 };
 const catalogo = {
   categorias: [{ codigo: 'retraso', responsable: 'logistica' }, { codigo: 'devolucion', responsable: 'posventa' }],
-  urgencias: ['alta', 'media'],
+  urgencias: ['alta', 'media'], respuestas: [{ codigo: 'horario', cuando: 'pregunta el horario', texto: 'Abrimos a las 9:00.' }],
 };
 
 /** Simula la API y anota los cambios que recibe. */
@@ -86,7 +86,7 @@ test('una respuesta se puede guardar para otros clientes, con otro texto', async
   const { enviados } = mostrar({ estado: 'Asignada', responsable: 'logistica', motivoRevision: null });
   const boton = await screen.findByRole<HTMLButtonElement>('button', { name: 'Enviar respuesta y cerrar' });
   fireEvent.change(screen.getByLabelText(/Tu respuesta/), { target: { value: 'Ana, te hago un 10 %.' } });
-  fireEvent.click(screen.getByLabelText('Usar también con otros clientes'));
+  fireEvent.click(screen.getByLabelText('Enseñar esta respuesta a la IA'));
   expect(boton.disabled).toBe(true);
   expect(screen.getByLabelText<HTMLTextAreaElement>('Texto para los demás').value).toBe('Ana, te hago un 10 %.');
   fireEvent.change(screen.getByLabelText('Texto para los demás'), { target: { value: 'Hacemos un 10 %.' } });
@@ -97,6 +97,38 @@ test('una respuesta se puede guardar para otros clientes, con otro texto', async
   expect(JSON.parse(enviados[0]!.slice(enviados[0]!.indexOf('{')))).toEqual({
     texto: 'Ana, te hago un 10 %.', guardar: { codigo: 'cantidad', cuando: 'pregunta por cantidad', texto: 'Hacemos un 10 %.' },
   });
+});
+
+test('contestar una revisión confirma su clasificación en el mismo envío', async () => {
+  const { enviados, alTerminar } = mostrar({});
+  fireEvent.change(await screen.findByLabelText(/Tu respuesta/), { target: { value: 'Las cambiamos.' } });
+  fireEvent.change(screen.getByLabelText('Categoría'), { target: { value: 'devolucion' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Enviar respuesta y cerrar' }));
+  await waitFor(() => expect(alTerminar).toHaveBeenCalled());
+  expect(enviados).toEqual(['POST /api/solicitudes/1/responder {"texto":"Las cambiamos.","categoria":"devolucion","urgencia":"media"}']);
+});
+
+const enviada = (texto: string): Partial<Solicitud> => ({
+  estado: 'Cerrada', responsable: 'logistica', motivoRevision: null,
+  mensajes: [{ id: 1, tipo: 'Persona', autor: 'Marta', texto, fecha: '2026-12-01T10:00:00Z', enviadoEn: '2026-12-01T10:01:00Z' }],
+});
+
+test('una respuesta ya enviada se puede enseñar después a la IA', async () => {
+  const { enviados } = mostrar(enviada('Hacemos un 10 %.'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Enseñar a la IA' }));
+  const guardar = screen.getByRole<HTMLButtonElement>('button', { name: 'Guardar para la IA' });
+  expect(guardar.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText('Cuándo enviarla'), { target: { value: 'pregunta por cantidad' } });
+  fireEvent.change(screen.getByLabelText('Nombre corto'), { target: { value: 'cantidad' } });
+  fireEvent.click(guardar);
+  await screen.findByRole('status');
+  expect(enviados).toEqual(['POST /api/catalogo/respuestas {"codigo":"cantidad","cuando":"pregunta por cantidad","texto":"Hacemos un 10 %."}']);
+});
+
+test('lo que la IA ya sabe no se vuelve a pedir', async () => {
+  mostrar(enviada('Abrimos a las 9:00.'));
+  await screen.findByText(/La IA ya puede enviar/);
+  expect(screen.queryByRole('button', { name: 'Enseñar a la IA' })).toBeNull();
 });
 
 test('la sugerencia se puede usar y cambiar antes de enviarla', async () => {

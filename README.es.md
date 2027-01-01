@@ -29,7 +29,7 @@ Este proyecto automatiza ese trabajo sin dejar la última palabra a la IA: el mo
 
 Si la pregunta tiene respuesta, el cliente la recibe por correo en un par de minutos. La IA solo **elige** entre respuestas preparadas: nunca las escribe. Los datos, como el estado de un pedido o las existencias, salen de la base de datos. Si no hay respuesta, el cliente recibe el aviso de que una persona le contestará en 24 horas.
 
-**Mejora con lo que contestan las personas.** Cuando llega una pregunta parecida a otra ya contestada, el empleado la encuentra escrita como sugerencia. Si marca que sirve para otros clientes, la IA puede enviarla sola la próxima vez.
+**Mejora con lo que contestan las personas.** Cuando llega una pregunta parecida a otra ya contestada, el empleado la encuentra escrita como sugerencia. Si marca «Enseñar esta respuesta a la IA», la IA puede enviarla sola la próxima vez.
 
 El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una [empresa ficticia](docs/negocio.md) que vende suministros a otros negocios. Para añadir otro negocio se cambia la configuración, no el núcleo. Todas las empresas, personas y mensajes son ficticios.
 
@@ -55,9 +55,9 @@ El resumen también es una frase. En amarillo, lo que espera a una persona.
 
 Cada solicitud muestra los correos que ha recibido el cliente y si ya han salido.
 
-![Respuesta de una persona: la sugerencia, el texto y la opción de usarlo también con otros clientes](docs/imagenes/aprender.png)
+![Respuesta de una persona: la sugerencia, el texto y la opción de enseñárselo a la IA](docs/imagenes/aprender.png)
 
-Al contestar, una casilla decide si la IA podrá enviar ese texto a otros clientes.
+Al contestar, una casilla decide si la IA podrá enviar ese texto a otros clientes. También se puede enseñar después, desde la solicitud cerrada.
 
 ![Entrada a la aplicación](docs/imagenes/entrada.png)
 
@@ -194,9 +194,10 @@ Las personas entran con usuario y contraseña; los programas, como n8n, con la c
 | `GET /api/solicitudes` | Listar por estado, página a página |
 | `POST /api/solicitudes/{id}/clasificar` | Pedir la clasificación a la IA |
 | `POST /api/solicitudes/{id}/procesar` | Clasificar y, según el caso, contestar, asignar o pasar a revisión. Repetirlo no cambia nada |
-| `POST /api/solicitudes/{id}/responder` | Contestar al cliente y cerrar. Con `guardar`, la IA podrá usar ese texto con otros |
+| `POST /api/solicitudes/{id}/responder` | Contestar al cliente y cerrar. Con `categoria` y `urgencia`, confirma la clasificación a la vez; con `guardar`, la IA podrá usar ese texto con otros |
 | `PUT /api/solicitudes/{id}/clasificacion` | Corregir la clasificación, conservando el valor anterior |
 | `POST /api/solicitudes/{id}/asignar` y `/cerrar` | Asignar y cerrar |
+| `POST /api/catalogo/respuestas` | Añadir un texto a los que la IA puede enviar sola |
 | `GET` y `PUT /api/catalogo` | Ver y cambiar categorías, urgencias, respuestas preparadas, expresiones delicadas y la guía para la IA. Si dos personas editan a la vez, no se pisan |
 | `GET /api/avisos` y `POST /api/avisos/{id}/enviado` | Avisos pendientes de enviar, y marcarlos cuando han salido |
 | `GET /api/respuestas` y `POST /api/respuestas/{id}/enviada` | Correos a clientes pendientes de enviar, y marcarlos cuando han salido |

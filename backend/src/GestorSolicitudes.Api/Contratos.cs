@@ -6,7 +6,9 @@ namespace GestorSolicitudes.Api;
 public sealed record NuevaSolicitud(string? Canal, string? IdExterno, string? Contacto, string? Mensaje);
 
 /// <param name="Guardar">Si se indica, la IA podrá usar este texto con otros clientes.</param>
-public sealed record Respuesta(string? Texto, string? Persona, RespuestaPreparada? Guardar = null);
+/// <param name="Categoria">Con la urgencia, confirma o corrige la clasificación antes de contestar. Hace falta si está en revisión.</param>
+public sealed record Respuesta(
+    string? Texto, string? Persona, RespuestaPreparada? Guardar = null, string? Categoria = null, string? Urgencia = null);
 
 public sealed record Correccion(string? Categoria, string? Urgencia, string? Persona);
 

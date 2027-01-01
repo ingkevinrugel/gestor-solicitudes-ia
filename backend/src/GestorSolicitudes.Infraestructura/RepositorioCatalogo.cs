@@ -94,14 +94,14 @@ public sealed class RepositorioCatalogo(GestorContexto contexto)
     }
 
     /// <summary>Añade una respuesta a las que puede elegir la IA.</summary>
-    /// <param name="guardar">Guarda la respuesta y los demás cambios pendientes: se guarda todo o nada.</param>
-    public async Task AgregarAsync(RespuestaPreparada nueva, Func<Task> guardar, CancellationToken cancelacion = default)
+    /// <param name="guardar">Guarda la respuesta y los demás cambios pendientes: se guarda todo o nada. Sin él, solo la respuesta.</param>
+    public async Task AgregarAsync(RespuestaPreparada nueva, Func<Task>? guardar = null, CancellationToken cancelacion = default)
     {
         await using var transaccion = await EsperarTurnoAsync(cancelacion);
         var c = await CargarAsync(cancelacion);
         _ = new Catalogo(c.Categorias, c.Urgencias, c.ExpresionesDeRevision, c.Guia, [.. c.Respuestas, nueva]); // Comprueba la nueva.
         contexto.Add(new RespuestaGuardada { Codigo = nueva.Codigo, Cuando = nueva.Cuando, Texto = nueva.Texto, Orden = c.Respuestas.Count });
-        await guardar();
+        await (guardar?.Invoke() ?? contexto.SaveChangesAsync(cancelacion));
         await transaccion.CommitAsync(cancelacion);
     }
 

@@ -113,12 +113,13 @@ a.boton { text-decoration: none; }
 .hueco:hover { background: #e3edef; }
 .hueco option { font-size: 1rem; }
 .acciones { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.respuesta, .para-otros { display: grid; gap: 0.9rem; }
+.respuesta, .ensenar { display: grid; gap: 0.9rem; }
 .respuesta label { display: grid; gap: 0.35rem; font-weight: 560; }
 .respuesta .casilla { grid-template-columns: auto 1fr; align-items: center; gap: 0.55rem; justify-self: start; cursor: pointer; }
 .casilla input { width: 1.1rem; height: 1.1rem; accent-color: var(--petroleo); }
 .sugerencia { display: grid; gap: 0.7rem; justify-items: start; padding: 1rem 1.1rem; border-radius: 8px; background: #fff; }
-.para-otros { padding-left: 1.1rem; border-left: 4px solid var(--petroleo); }
+.ensenar { padding: 1rem 1.1rem; border: 1.5px solid var(--petroleo); border-radius: 8px; background: #fff; }
+.ensenar .casilla + p { margin-top: -0.6rem; }
 .respuesta :is(textarea, input:not([type='checkbox'])) { padding: 0.7rem 0.85rem; border: 1.5px solid #8fa1a5; border-radius: 8px; background: #fff; font-weight: 400; line-height: 1.5; resize: vertical; }
 .correos h3 { font-size: 1rem; margin-bottom: 0.5rem; }
 .correos li { padding-block: 0.8rem; border-top: 1px solid var(--linea); display: grid; gap: 0.5rem; }

@@ -86,12 +86,17 @@ public sealed class SolicitudesController(
         Guid id, [FromServices] ServicioRespuestas respuestas, CancellationToken cancelacion) =>
         CambiarAsync(id, (solicitud, catalogo) => { respuestas.Asignar(solicitud, catalogo); return Task.CompletedTask; }, cancelacion);
 
-    /// <summary>Una persona contesta al cliente por correo. Con eso, la solicitud queda cerrada.</summary>
+    /// <summary>Una persona contesta al cliente por correo, y puede confirmar la clasificación a la vez. Con eso, la solicitud queda cerrada.</summary>
     [HttpPost("{id:guid}/responder")]
     public Task<ActionResult<DetalleSolicitud>> Responder(Guid id, Respuesta datos, CancellationToken cancelacion) =>
-        CambiarAsync(id, async (solicitud, _) =>
+        CambiarAsync(id, async (solicitud, catalogo) =>
         {
-            solicitud.Responder(datos.Texto, Sesiones.Persona(User, datos.Persona), reloj.GetUtcNow());
+            var (persona, ahora) = (Sesiones.Persona(User, datos.Persona), reloj.GetUtcNow());
+            if (datos.Categoria is not null || datos.Urgencia is not null)
+                solicitud.Corregir(datos.Categoria ?? "", datos.Urgencia ?? "", persona, catalogo, ahora);
+            if (solicitud.Estado == EstadoSolicitud.Clasificada)
+                solicitud.Asignar(catalogo);
+            solicitud.Responder(datos.Texto, persona, ahora);
             if (datos.Guardar is { } nueva)
                 await catalogos.AgregarAsync(nueva, () => repositorio.GuardarAsync(cancelacion), cancelacion);
         }, cancelacion);

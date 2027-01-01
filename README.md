@@ -29,7 +29,7 @@ This project automates that work without giving the AI the final say: the model 
 
 If the question has an answer, the customer gets it by email within a couple of minutes. The AI only **chooses** among prepared answers; it never writes them. The data, such as the status of an order or the stock, comes from the database. If there is no answer, the customer is told that a person will reply within 24 hours.
 
-**It improves with what people reply.** When a question resembles one already answered, the employee finds that reply ready as a suggestion. If they mark it as valid for other customers, the AI can send it by itself next time.
+**It improves with what people reply.** When a question resembles one already answered, the employee finds that reply ready as a suggestion. If they tick "Enseñar esta respuesta a la IA" (teach this reply to the AI), the AI can send it by itself next time.
 
 The first use case is customer service at **Distribuidora Demo**, a [fictional company](docs/negocio.md) that sells supplies to other businesses. Another business can be added by changing the configuration, not the core. All companies, people and messages are fictitious.
 
@@ -55,9 +55,9 @@ The summary is a sentence too. Whatever is waiting for a person is in yellow.
 
 Each request shows the emails the customer has received and whether they have gone out.
 
-![A person's reply: the suggestion, the text and the option to use it with other customers](docs/imagenes/aprender.png)
+![A person's reply: the suggestion, the text and the option to teach it to the AI](docs/imagenes/aprender.png)
 
-When replying, a checkbox decides whether the AI may send that text to other customers.
+When replying, a checkbox decides whether the AI may send that text to other customers. It can also be taught later, from the closed request.
 
 ![Login screen](docs/imagenes/entrada.png)
 
@@ -194,9 +194,10 @@ People sign in with a user and password; programs such as n8n use the key.
 | `GET /api/solicitudes` | List requests by state, page by page |
 | `POST /api/solicitudes/{id}/clasificar` | Ask the AI to classify it |
 | `POST /api/solicitudes/{id}/procesar` | Classify and then answer, assign or send to review. Repeating it changes nothing |
-| `POST /api/solicitudes/{id}/responder` | Reply to the customer and close. With `guardar`, the AI may use that text with others |
+| `POST /api/solicitudes/{id}/responder` | Reply to the customer and close. With `categoria` and `urgencia` it also confirms the classification; with `guardar`, the AI may use that text with others |
 | `PUT /api/solicitudes/{id}/clasificacion` | Correct the classification, keeping the previous value |
 | `POST /api/solicitudes/{id}/asignar` and `/cerrar` | Assign and close |
+| `POST /api/catalogo/respuestas` | Add a text the AI may send by itself |
 | `GET` and `PUT /api/catalogo` | View and change categories, urgencies, prepared answers, sensitive expressions and the guide for the AI. Two people editing at once cannot overwrite each other |
 | `GET /api/avisos` and `POST /api/avisos/{id}/enviado` | Notifications still to be sent, and marking them once they are |
 | `GET /api/respuestas` and `POST /api/respuestas/{id}/enviada` | Customer emails still to be sent, and marking them once they are |

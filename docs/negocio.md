@@ -33,6 +33,6 @@ Vende suministros a otras empresas: hostelería, limpieza, oficina y material de
 | Dónde está un pedido | El pedido, si es de quien pregunta y va a tiempo |
 | Precio o existencias de un producto | El producto |
 
-Todo lo demás lo contesta una persona. Si su respuesta sirve para otros clientes, puede guardarla en ese momento. Los productos y pedidos de ejemplo están en `DatosDeEjemplo`, dentro de `appsettings.Development.json`, y solo se cargan en desarrollo.
+Todo lo demás lo contesta una persona. Si su respuesta sirve para otros clientes, puede enseñársela a la IA en ese momento o después. Los productos y pedidos de ejemplo están en `DatosDeEjemplo`, dentro de `appsettings.Development.json`, y solo se cargan en desarrollo.
 
 Los departamentos, categorías, respuestas preparadas y expresiones delicadas son configuración: están en `CatalogoInicial`, dentro de `backend/src/GestorSolicitudes.Api/appsettings.json`.

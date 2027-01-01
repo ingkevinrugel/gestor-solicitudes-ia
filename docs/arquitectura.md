@@ -59,7 +59,7 @@ La solicitud se cierra sola si hay respuesta. En cualquier otro caso el cliente 
 | Nivel | Cómo funciona | Quién lo ve |
 |---|---|---|
 | Sugerencia | La IA busca un caso parecido entre las 20 últimas respuestas de personas | Solo el empleado, que la revisa |
-| Respuesta guardada | Al contestar, el empleado marca que sirve para otros clientes y ajusta el texto | El cliente, sin esperar |
+| Respuesta guardada | Al contestar, o después desde la solicitud cerrada, el empleado se la enseña a la IA y ajusta el texto | El cliente, sin esperar |
 
 Nada que haya escrito una persona para un cliente llega a otro sin que alguien lo apruebe. La respuesta al cliente y la que se guarda van en la misma transacción.
 

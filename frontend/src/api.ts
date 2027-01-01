@@ -112,7 +112,10 @@ export const api = {
   corregir: (id: string, categoria: string, urgencia: string) =>
     pedir<Solicitud>(`solicitudes/${id}/clasificacion`, 'PUT', { categoria, urgencia }),
   asignar: (id: string) => pedir<Solicitud>(`solicitudes/${id}/asignar`, 'POST'),
-  /** Con «guardar», la IA podrá enviar ese texto a otros clientes. */
-  responder: (id: string, texto: string, guardar?: RespuestaPreparada) => pedir<Solicitud>(`solicitudes/${id}/responder`, 'POST', { texto, guardar }),
+  /** Con «guardar», la IA podrá enviar ese texto a otros clientes. Con la clasificación, la confirma a la vez. */
+  responder: (id: string, datos: { texto: string; guardar?: RespuestaPreparada; categoria?: string; urgencia?: string }) =>
+    pedir<Solicitud>(`solicitudes/${id}/responder`, 'POST', datos),
+  /** Añade un texto a los que la IA puede enviar sola. */
+  ensenar: (respuesta: RespuestaPreparada) => pedir<Catalogo>('catalogo/respuestas', 'POST', respuesta),
   cerrar: (id: string) => pedir<Solicitud>(`solicitudes/${id}/cerrar`, 'POST'),
 };

@@ -38,12 +38,11 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
   const [guardar, setGuardar] = useState<Partial<RespuestaPreparada> | null>(null);
   const responsable = catalogo.categorias.find((c) => c.codigo === categoria)?.responsable;
   const cambiada = categoria !== (s.categoria ?? '') || urgencia !== (s.urgencia ?? '');
-  const porResponder = s.estado === 'Asignada' && !cambiada;
-  // Mientras no se retoque, el texto para otros clientes es el mismo que se envía.
-  const preparada = guardar && {
-    codigo: (guardar.codigo ?? '').trim(), cuando: (guardar.cuando ?? '').trim(), texto: (guardar.texto ?? respuesta).trim(),
-  };
-  const puedeEnviar = respuesta.trim() && (!preparada || (preparada.codigo && preparada.cuando && preparada.texto));
+  const porCerrar = s.estado === 'Asignada' && !cambiada;
+  const porResponder = s.admiteRespuesta && ['EnRevision', 'Clasificada', 'Asignada'].includes(s.estado);
+  const preparada = guardar && completar(guardar, respuesta);
+  const puedeEnviar = respuesta.trim() && responsable && urgencia && (!preparada || completa(preparada));
+  const escrita = s.estado === 'Cerrada' ? s.mensajes.findLast((m) => m.tipo === 'Persona') : undefined;
   const ultimo = s.intentos.at(-1);
 
   const accion = useMutation({
@@ -58,6 +57,11 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
     if (s.estado !== 'Clasificada' || cambiada) await api.corregir(s.id, categoria, urgencia);
     return api.asignar(s.id);
   }
+
+  /** Contestar una revisión también confirma su clasificación. */
+  const responder = () => api.responder(s.id, {
+    texto: respuesta, guardar: preparada ?? undefined, ...((s.estado === 'EnRevision' || cambiada) && { categoria, urgencia }),
+  });
 
   return (
     <>
@@ -90,7 +94,7 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
           </p>
         )}
 
-        {porResponder && (s.admiteRespuesta ? (
+        {porResponder && (
           <div className="respuesta">
             {s.sugerencia && (
               <div className="sugerencia">
@@ -103,35 +107,34 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
               Tu respuesta para {s.contacto}
               <textarea rows={5} maxLength={4_000} value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />
             </label>
-            <label className="casilla">
-              <input type="checkbox" checked={guardar !== null} onChange={(e) => setGuardar(e.target.checked ? {} : null)} />
-              Usar también con otros clientes
-            </label>
-            {guardar && (
-              <div className="para-otros">
-                <p className="ayuda">La IA la enviará sola cuando reconozca la pregunta. Quita lo que solo valga para este cliente. El saludo y la despedida se añaden solos.</p>
-                <label>Cuándo enviarla<input placeholder="pregunta por descuentos al comprar mucha cantidad" maxLength={300} value={guardar.cuando ?? ''} onChange={(e) => setGuardar({ ...guardar, cuando: e.target.value })} /></label>
-                <label>Texto para los demás<textarea rows={3} maxLength={2_000} value={guardar.texto ?? respuesta} onChange={(e) => setGuardar({ ...guardar, texto: e.target.value })} /></label>
-                <label>Nombre corto<input placeholder="descuento por cantidad" maxLength={100} value={guardar.codigo ?? ''} onChange={(e) => setGuardar({ ...guardar, codigo: e.target.value })} /></label>
-              </div>
-            )}
+            <div className="ensenar">
+              <label className="casilla">
+                <input type="checkbox" checked={guardar !== null} onChange={(e) => setGuardar(e.target.checked ? {} : null)} />
+                Enseñar esta respuesta a la IA
+              </label>
+              {guardar
+                ? <CamposParaLaIA datos={guardar} texto={respuesta} alCambiar={setGuardar} />
+                : <p>Podrá enviarla sola cuando otro cliente pregunte lo mismo.</p>}
+            </div>
           </div>
-        ) : <p>El cliente no dejó un correo. Llámale y después cierra la solicitud.</p>)}
+        )}
+        {porCerrar && !s.admiteRespuesta && <p>El cliente no dejó un correo. Llámale y después cierra la solicitud.</p>}
+        {escrita && <Ensenar texto={escrita.texto} sabida={catalogo.respuestas.some((r) => r.texto === escrita.texto)} />}
 
         {accion.isError && <p className="error" role="alert">{accion.error.message}</p>}
         <div className="acciones">
-          {porResponder && s.admiteRespuesta && (
-            <button className="boton" disabled={accion.isPending || !puedeEnviar} onClick={() => accion.mutate({ paso: () => api.responder(s.id, respuesta, preparada ?? undefined), termina: true })}>
+          {porResponder && (
+            <button className="boton" disabled={accion.isPending || !puedeEnviar} onClick={() => accion.mutate({ paso: responder, termina: true })}>
               Enviar respuesta y cerrar
             </button>
           )}
-          {porResponder && (
+          {porCerrar && (
             <button className={s.admiteRespuesta ? 'boton secundario' : 'boton'} disabled={accion.isPending} onClick={() => accion.mutate({ paso: () => api.cerrar(s.id), termina: true })}>
               {s.admiteRespuesta ? 'Cerrar sin responder' : 'Cerrar solicitud'}
             </button>
           )}
           {s.estado !== 'Cerrada' && (s.estado !== 'Asignada' || cambiada) && (
-            <button className="boton" disabled={accion.isPending || !responsable || !urgencia} onClick={() => accion.mutate({ paso: asignar, termina: true })}>
+            <button className={porResponder ? 'boton secundario' : 'boton'} disabled={accion.isPending || !responsable || !urgencia} onClick={() => accion.mutate({ paso: asignar, termina: true })}>
               {responsable ? `Asignar a ${texto(responsable)}` : 'Asignar'}
             </button>
           )}
@@ -176,6 +179,48 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
         </section>
       )}
     </>
+  );
+}
+
+/** Mientras no se retoque, el texto para otros clientes es el mismo que recibió el primero. */
+const completar = (datos: Partial<RespuestaPreparada>, texto: string): RespuestaPreparada => ({
+  codigo: (datos.codigo ?? '').trim(), cuando: (datos.cuando ?? '').trim(), texto: (datos.texto ?? texto).trim(),
+});
+const completa = (r: RespuestaPreparada) => Boolean(r.codigo && r.cuando && r.texto);
+
+function CamposParaLaIA({ datos, texto, alCambiar }: {
+  datos: Partial<RespuestaPreparada>; texto: string; alCambiar: (datos: Partial<RespuestaPreparada>) => void;
+}) {
+  return (
+    <>
+      <p>La IA la enviará sola cuando reconozca la pregunta. Quita lo que solo valga para este cliente. El saludo y la despedida se añaden solos.</p>
+      <label>Cuándo enviarla<input placeholder="pregunta por descuentos al comprar mucha cantidad" maxLength={300} value={datos.cuando ?? ''} onChange={(e) => alCambiar({ ...datos, cuando: e.target.value })} /></label>
+      <label>Texto para los demás<textarea rows={3} maxLength={2_000} value={datos.texto ?? texto} onChange={(e) => alCambiar({ ...datos, texto: e.target.value })} /></label>
+      <label>Nombre corto<input placeholder="descuento por cantidad" maxLength={100} value={datos.codigo ?? ''} onChange={(e) => alCambiar({ ...datos, codigo: e.target.value })} /></label>
+    </>
+  );
+}
+
+/** Para una respuesta que ya se envió. */
+function Ensenar({ texto, sabida }: { texto: string; sabida: boolean }) {
+  const cliente = useQueryClient();
+  const [datos, setDatos] = useState<Partial<RespuestaPreparada> | null>(null);
+  const nueva = completar(datos ?? {}, texto);
+  const accion = useMutation({
+    mutationFn: () => api.ensenar(nueva), onSuccess: () => cliente.invalidateQueries({ queryKey: ['catalogo'] }),
+  });
+
+  if (sabida || accion.isSuccess) return <p role="status">La IA ya puede enviar esta respuesta a otros clientes. Se cambia en <Link to="/configuracion">Configuración</Link>.</p>;
+  if (!datos) return <button type="button" className="boton" onClick={() => setDatos({})}>Enseñar a la IA</button>;
+  return (
+    <div className="respuesta">
+      <div className="ensenar"><CamposParaLaIA datos={datos} texto={texto} alCambiar={setDatos} /></div>
+      {accion.isError && <p className="error" role="alert">{accion.error.message}</p>}
+      <div className="acciones">
+        <button type="button" className="boton" disabled={accion.isPending || !completa(nueva)} onClick={() => accion.mutate()}>Guardar para la IA</button>
+        <button type="button" className="boton secundario" disabled={accion.isPending} onClick={() => setDatos(null)}>Cancelar</button>
+      </div>
+    </div>
   );
 }
 

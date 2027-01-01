@@ -1,4 +1,5 @@
 using GestorSolicitudes.Infraestructura;
+using GestorSolicitudes.Nucleo;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GestorSolicitudes.Api.Controladores;
@@ -19,6 +20,14 @@ public sealed class GestionController(RepositorioCatalogo catalogos, Consultas c
         var catalogo = datos.ACatalogo();
         await catalogos.ReemplazarAsync(catalogo, datos.Version, cancelacion);
         return DatosCatalogo.Desde(catalogo);
+    }
+
+    /// <summary>Añade una respuesta a las que la IA puede enviar sola.</summary>
+    [HttpPost("catalogo/respuestas")]
+    public async Task<DatosCatalogo> Ensenar(RespuestaPreparada nueva, CancellationToken cancelacion)
+    {
+        await catalogos.AgregarAsync(nueva, cancelacion: cancelacion);
+        return await VerCatalogo(cancelacion);
     }
 
     /// <summary>Informe de lunes a domingo de la semana que contiene ese día. Sin fecha, el de la semana pasada; con «actual», el de esta.</summary>

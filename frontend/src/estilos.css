@@ -115,11 +115,13 @@ a.boton { text-decoration: none; }
 .acciones { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .respuesta, .ensenar { display: grid; gap: 0.9rem; }
 .respuesta label { display: grid; gap: 0.35rem; font-weight: 560; }
-.respuesta .casilla { grid-template-columns: auto 1fr; align-items: center; gap: 0.55rem; justify-self: start; cursor: pointer; }
-.casilla input { width: 1.1rem; height: 1.1rem; accent-color: var(--petroleo); }
 .sugerencia { display: grid; gap: 0.7rem; justify-items: start; padding: 1rem 1.1rem; border-radius: 8px; background: #fff; }
 .ensenar { padding: 1rem 1.1rem; border: 1.5px solid var(--petroleo); border-radius: 8px; background: #fff; }
-.ensenar .casilla + p { margin-top: -0.6rem; }
+.respuesta .interruptor { display: flex; align-items: center; gap: 0.8rem; font-size: 1.15rem; font-weight: 650; cursor: pointer; }
+[role='switch'] { appearance: none; flex: none; width: 3.2rem; height: 1.8rem; margin: 0; padding: 0.2rem; border-radius: 1rem; background: #6b8085; cursor: pointer; }
+[role='switch']::before { content: ''; display: block; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #fff; transition: translate 0.15s; }
+[role='switch']:checked { background: var(--petroleo); }
+[role='switch']:checked::before { translate: 1.4rem; background: var(--cinta); }
 .respuesta :is(textarea, input:not([type='checkbox'])) { padding: 0.7rem 0.85rem; border: 1.5px solid #8fa1a5; border-radius: 8px; background: #fff; font-weight: 400; line-height: 1.5; resize: vertical; }
 .correos h3 { font-size: 1rem; margin-bottom: 0.5rem; }
 .correos li { padding-block: 0.8rem; border-top: 1px solid var(--linea); display: grid; gap: 0.5rem; }

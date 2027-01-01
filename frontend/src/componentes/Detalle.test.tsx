@@ -86,7 +86,8 @@ test('una respuesta se puede guardar para otros clientes, con otro texto', async
   const { enviados } = mostrar({ estado: 'Asignada', responsable: 'logistica', motivoRevision: null });
   const boton = await screen.findByRole<HTMLButtonElement>('button', { name: 'Enviar respuesta y cerrar' });
   fireEvent.change(screen.getByLabelText(/Tu respuesta/), { target: { value: 'Ana, te hago un 10 %.' } });
-  fireEvent.click(screen.getByLabelText('Enseñar esta respuesta a la IA'));
+  fireEvent.click(screen.getByRole('switch', { name: 'Enseñar a la IA' }));
+  expect(boton.textContent).toBe('Enviar y enseñar a la IA');
   expect(boton.disabled).toBe(true);
   expect(screen.getByLabelText<HTMLTextAreaElement>('Texto para los demás').value).toBe('Ana, te hago un 10 %.');
   fireEvent.change(screen.getByLabelText('Texto para los demás'), { target: { value: 'Hacemos un 10 %.' } });

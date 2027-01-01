@@ -29,7 +29,7 @@ This project automates that work without giving the AI the final say: the model 
 
 If the question has an answer, the customer gets it by email within a couple of minutes. The AI only **chooses** among prepared answers; it never writes them. The data, such as the status of an order or the stock, comes from the database. If there is no answer, the customer is told that a person will reply within 24 hours.
 
-**It improves with what people reply.** When a question resembles one already answered, the employee finds that reply ready as a suggestion. If they tick "Enseñar esta respuesta a la IA" (teach this reply to the AI), the AI can send it by itself next time.
+**It improves with what people reply.** When a question resembles one already answered, the employee finds that reply ready as a suggestion. If they switch on "Enseñar a la IA" (teach the AI), the AI can send it by itself next time.
 
 The first use case is customer service at **Distribuidora Demo**, a [fictional company](docs/negocio.md) that sells supplies to other businesses. Another business can be added by changing the configuration, not the core. All companies, people and messages are fictitious.
 
@@ -57,7 +57,7 @@ Each request shows the emails the customer has received and whether they have go
 
 ![A person's reply: the suggestion, the text and the option to teach it to the AI](docs/imagenes/aprender.png)
 
-When replying, a checkbox decides whether the AI may send that text to other customers. It can also be taught later, from the closed request.
+When replying, the "Enseñar a la IA" switch decides whether the AI may send that text to other customers. It can also be taught later, from the closed request.
 
 ![Login screen](docs/imagenes/entrada.png)
 

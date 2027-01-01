@@ -108,13 +108,13 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
               <textarea rows={5} maxLength={4_000} value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />
             </label>
             <div className="ensenar">
-              <label className="casilla">
-                <input type="checkbox" checked={guardar !== null} onChange={(e) => setGuardar(e.target.checked ? {} : null)} />
-                Enseñar esta respuesta a la IA
+              <label className="interruptor">
+                <input type="checkbox" role="switch" checked={guardar !== null} onChange={(e) => setGuardar(e.target.checked ? {} : null)} />
+                Enseñar a la IA
               </label>
               {guardar
                 ? <CamposParaLaIA datos={guardar} texto={respuesta} alCambiar={setGuardar} />
-                : <p>Podrá enviarla sola cuando otro cliente pregunte lo mismo.</p>}
+                : <p>Enciéndelo para que la envíe sola cuando otro cliente pregunte lo mismo.</p>}
             </div>
           </div>
         )}
@@ -125,7 +125,7 @@ function Contenido({ solicitud: s, catalogo, ruta, alTerminar }: {
         <div className="acciones">
           {porResponder && (
             <button className="boton" disabled={accion.isPending || !puedeEnviar} onClick={() => accion.mutate({ paso: responder, termina: true })}>
-              Enviar respuesta y cerrar
+              {guardar ? 'Enviar y enseñar a la IA' : 'Enviar respuesta y cerrar'}
             </button>
           )}
           {porCerrar && (

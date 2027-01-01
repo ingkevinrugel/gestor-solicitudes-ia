@@ -29,7 +29,7 @@ Este proyecto automatiza ese trabajo sin dejar la última palabra a la IA: el mo
 
 Si la pregunta tiene respuesta, el cliente la recibe por correo en un par de minutos. La IA solo **elige** entre respuestas preparadas: nunca las escribe. Los datos, como el estado de un pedido o las existencias, salen de la base de datos. Si no hay respuesta, el cliente recibe el aviso de que una persona le contestará en 24 horas.
 
-**Mejora con lo que contestan las personas.** Cuando llega una pregunta parecida a otra ya contestada, el empleado la encuentra escrita como sugerencia. Si marca «Enseñar esta respuesta a la IA», la IA puede enviarla sola la próxima vez.
+**Mejora con lo que contestan las personas.** Cuando llega una pregunta parecida a otra ya contestada, el empleado la encuentra escrita como sugerencia. Si activa «Enseñar a la IA», la IA puede enviarla sola la próxima vez.
 
 El primer caso de uso es la atención al cliente de **Distribuidora Demo**, una [empresa ficticia](docs/negocio.md) que vende suministros a otros negocios. Para añadir otro negocio se cambia la configuración, no el núcleo. Todas las empresas, personas y mensajes son ficticios.
 
@@ -57,7 +57,7 @@ Cada solicitud muestra los correos que ha recibido el cliente y si ya han salido
 
 ![Respuesta de una persona: la sugerencia, el texto y la opción de enseñárselo a la IA](docs/imagenes/aprender.png)
 
-Al contestar, una casilla decide si la IA podrá enviar ese texto a otros clientes. También se puede enseñar después, desde la solicitud cerrada.
+Al contestar, el interruptor «Enseñar a la IA» decide si la IA podrá enviar ese texto a otros clientes. También se puede enseñar después, desde la solicitud cerrada.
 
 ![Entrada a la aplicación](docs/imagenes/entrada.png)
 

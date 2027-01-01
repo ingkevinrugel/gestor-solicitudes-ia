@@ -30,7 +30,7 @@ El primer caso de uso es la atención al cliente de una distribuidora inventada.
 |---|---|---|
 | Núcleo: validación, estados, reglas, reintentos e historial de cambios | C# / .NET 10 | ✅ Hecho |
 | Pruebas automáticas | xUnit | ✅ Hecho |
-| Almacenamiento | SQL Server, Entity Framework Core 10 | Previsto |
+| Almacenamiento, protegido contra duplicados y ediciones simultáneas | SQL Server, Entity Framework Core 10 | ✅ Hecho |
 | API | ASP.NET Core | Previsto |
 | Modelo de IA local | Ollama | Previsto |
 | Entrada, avisos e informe semanal | n8n | Previsto |
@@ -84,27 +84,37 @@ El núcleo solo depende de .NET. No conoce la base de datos, el proveedor de IA 
 |---|---|
 | Guardar primero y clasificar después | Un fallo de la IA nunca pierde una solicitud |
 | Reglas en C#, no en n8n | Se pueden probar y versionar |
+| Filas ordenadas físicamente por un número creciente, no por un Guid | Evita que la tabla se fragmente al crecer |
 | Modelo local | Sin coste, y los datos no salen del equipo |
 | Una sola API por capas | Fácil de desplegar y posible de dividir después |
 | Crecimiento documentado, no construido por adelantado | Cada cambio se hace cuando hay una necesidad real |
 
 ## Ejecutar las pruebas
 
-Requiere un SDK capaz de compilar .NET 10.
+Requiere un SDK capaz de compilar .NET 10. Las pruebas de integración necesitan además SQL Server.
 
 ```bash
 git clone https://github.com/ingkevinrugel/gestor-solicitudes-ia.git
 cd gestor-solicitudes-ia
-dotnet test
+dotnet test pruebas/GestorSolicitudes.Pruebas               # núcleo, sin base de datos
+dotnet test pruebas/GestorSolicitudes.Pruebas.Integracion   # con SQL Server
 ```
 
-Cubren la validación, los cambios de estado, las correcciones humanas, los reintentos, la cancelación y el uso del núcleo con un segundo negocio.
+Las pruebas de integración crean una base temporal y la borran al terminar. Usan `localhost\SQLEXPRESS`, salvo que la variable de entorno `GESTOR_SQL` contenga otra cadena de conexión.
+
+Las pruebas cubren la validación, los cambios de estado, las correcciones humanas, los reintentos, la cancelación, un segundo negocio, los duplicados simultáneos y dos personas editando la misma solicitud.
+
+Para crear la base de desarrollo:
+
+```bash
+dotnet ef database update -p src/GestorSolicitudes.Infraestructura -s src/GestorSolicitudes.Infraestructura
+```
 
 ## Repositorio
 
 | Carpeta | Contenido |
 |---|---|
-| [`src`](src) | El núcleo |
+| [`src`](src) | El núcleo y la capa de acceso a datos |
 | [`pruebas`](pruebas) | Pruebas automáticas |
 | [`datos`](datos) | 30 solicitudes ficticias para medir la IA |
 | [`docs`](docs) | [Especificación](docs/especificacion.md), [arquitectura](docs/arquitectura.md) y [guía de clasificación](docs/guia-clasificacion.md) |

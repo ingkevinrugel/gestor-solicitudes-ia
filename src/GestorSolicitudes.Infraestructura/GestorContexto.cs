@@ -1,0 +1,64 @@
+using GestorSolicitudes.Nucleo;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace GestorSolicitudes.Infraestructura;
+
+public sealed class GestorContexto(DbContextOptions<GestorContexto> opciones) : DbContext(opciones)
+{
+    public DbSet<Solicitud> Solicitudes => Set<Solicitud>();
+
+    protected override void OnModelCreating(ModelBuilder modelo) => modelo.Entity<Solicitud>(Configurar);
+
+    private static void Configurar(EntityTypeBuilder<Solicitud> tabla)
+    {
+        tabla.ToTable("Solicitudes");
+
+        // La tabla se ordena por un número creciente. Un Guid como orden físico la fragmentaría al crecer.
+        tabla.HasKey(s => s.Id).IsClustered(false);
+        tabla.Property(s => s.Id).ValueGeneratedNever();
+        tabla.Property<long>("Secuencia").UseIdentityColumn();
+        tabla.HasIndex("Secuencia").IsUnique().IsClustered();
+
+        // Cambia en cada escritura y permite detectar dos ediciones a la vez.
+        tabla.Property<byte[]>("Version").IsRowVersion();
+
+        tabla.Property(s => s.Canal).HasMaxLength(Solicitud.LongitudMaximaDato);
+        // Los identificadores de otros sistemas distinguen mayúsculas: «a1» y «A1» son dos envíos.
+        tabla.Property(s => s.IdExterno).HasMaxLength(Solicitud.LongitudMaximaDato).UseCollation("Latin1_General_100_BIN2");
+        tabla.Property(s => s.Contacto).HasMaxLength(Solicitud.LongitudMaximaDato);
+        tabla.Property(s => s.Mensaje);
+        tabla.Property(s => s.RecibidaEn);
+        tabla.Property(s => s.Huella).HasMaxLength(64).IsFixedLength().IsUnicode(false);
+        tabla.Property(s => s.Estado).HasConversion<string>().HasMaxLength(20);
+        tabla.Property(s => s.MotivoRevision).HasConversion<string>().HasMaxLength(40);
+        tabla.Property(s => s.Categoria).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+        tabla.Property(s => s.Urgencia).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+        tabla.Property(s => s.Responsable).HasMaxLength(Catalogo.LongitudMaximaResponsable);
+
+        tabla.HasIndex(s => new { s.Canal, s.IdExterno }).IsUnique();
+        tabla.HasIndex(s => new { s.Huella, s.RecibidaEn });
+        tabla.HasIndex(s => new { s.Estado, s.RecibidaEn });
+
+        tabla.OwnsMany(s => s.Cambios, cambio =>
+        {
+            cambio.ToTable("CambiosClasificacion");
+            cambio.Property(c => c.Persona).HasMaxLength(Solicitud.LongitudMaximaDato);
+            cambio.Property(c => c.CategoriaAnterior).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+            cambio.Property(c => c.UrgenciaAnterior).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+            cambio.Property(c => c.CategoriaNueva).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+            cambio.Property(c => c.UrgenciaNueva).HasMaxLength(Catalogo.LongitudMaximaCodigo);
+        });
+
+        tabla.OwnsMany(s => s.Intentos, intento =>
+        {
+            intento.ToTable("IntentosClasificacion");
+            intento.Property(i => i.Modelo).HasMaxLength(100);
+            intento.Property(i => i.VersionInstrucciones).HasMaxLength(50);
+            intento.Property(i => i.Resultado).HasConversion<string>().HasMaxLength(30);
+            intento.Property(i => i.Duracion).HasColumnName("DuracionMs").HasConversion(
+                duracion => duracion.Ticks / TimeSpan.TicksPerMillisecond,
+                milisegundos => new TimeSpan(milisegundos * TimeSpan.TicksPerMillisecond));
+        });
+    }
+}

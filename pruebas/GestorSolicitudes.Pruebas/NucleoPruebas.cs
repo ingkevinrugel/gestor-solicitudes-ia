@@ -14,6 +14,8 @@ public class NucleoPruebas
         Assert.Throws<ArgumentException>(() => new Catalogo([], ["alta"]));
         Assert.Throws<ArgumentException>(() => new Catalogo([new("a", "x"), new("A", "y")], ["alta"]));
         Assert.Throws<ArgumentException>(() => new Catalogo([new("a", " ")], ["alta"]));
+        Assert.Throws<ArgumentException>(() => new Catalogo([new(new string('a', 101), "x")], ["alta"]));
+        Assert.Throws<ArgumentException>(() => new Catalogo([new("a", new string('x', 201))], ["alta"]));
         Assert.Throws<ArgumentException>(() => new Catalogo([new("a", "x")], ["alta"], [" "]));
     }
 }

@@ -7,6 +7,9 @@ public sealed record Categoria(string Codigo, string Responsable, bool ExigeRevi
 /// </summary>
 public sealed class Catalogo
 {
+    public const int LongitudMaximaCodigo = 100;
+    public const int LongitudMaximaResponsable = 200;
+
     private readonly Dictionary<string, Categoria> _categorias;
     private readonly Dictionary<string, string> _urgencias;
 
@@ -19,8 +22,8 @@ public sealed class Catalogo
         _urgencias = Indexar(urgencias, u => u, "urgencia");
         ExpresionesDeRevision = [.. expresionesDeRevision ?? []];
 
-        if (_categorias.Values.Any(c => string.IsNullOrWhiteSpace(c.Responsable)))
-            throw new ArgumentException("Todas las categorías necesitan un responsable.", nameof(categorias));
+        if (_categorias.Values.Any(c => string.IsNullOrWhiteSpace(c.Responsable) || c.Responsable.Length > LongitudMaximaResponsable))
+            throw new ArgumentException($"Cada categoría necesita un responsable de hasta {LongitudMaximaResponsable} caracteres.", nameof(categorias));
         if (ExpresionesDeRevision.Any(string.IsNullOrWhiteSpace))
             throw new ArgumentException("Las expresiones de revisión no pueden estar vacías.", nameof(expresionesDeRevision));
     }
@@ -44,6 +47,8 @@ public sealed class Catalogo
         {
             if (string.IsNullOrWhiteSpace(codigo(elemento)))
                 throw new ArgumentException($"Hay una {nombre} sin código.");
+            if (codigo(elemento).Length > LongitudMaximaCodigo)
+                throw new ArgumentException($"El código de una {nombre} supera los {LongitudMaximaCodigo} caracteres.");
             if (!indice.TryAdd(codigo(elemento).Trim(), elemento))
                 throw new ArgumentException($"La {nombre} «{codigo(elemento)}» está repetida.");
         }

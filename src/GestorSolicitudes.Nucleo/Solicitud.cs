@@ -41,6 +41,9 @@ public sealed class Solicitud
     /// <summary>Igual cuando el mismo contacto repite el mismo texto.</summary>
     public string Huella { get; }
 
+    /// <summary>Solicitud anterior con el mismo contacto y texto. Es un aviso: no se descarta ninguna.</summary>
+    public Guid? PosibleDuplicadoDe { get; private set; }
+
     public EstadoSolicitud Estado { get; private set; } = EstadoSolicitud.Recibida;
     public string? Categoria { get; private set; }
     public string? Urgencia { get; private set; }
@@ -72,6 +75,8 @@ public sealed class Solicitud
         }
     }
 
+    public void MarcarPosibleDuplicado(Guid original) => PosibleDuplicadoDe = original;
+
     public void RegistrarIntento(IntentoClasificacion intento) => _intentos.Add(intento);
 
     public void AplicarDecision(Decision decision)
@@ -91,6 +96,8 @@ public sealed class Solicitud
     {
         Exigir(Estado != EstadoSolicitud.Cerrada, "corregir");
         ArgumentException.ThrowIfNullOrWhiteSpace(persona);
+        if (persona.Trim().Length > LongitudMaximaDato)
+            throw new ArgumentException($"El nombre de la persona supera los {LongitudMaximaDato} caracteres.", nameof(persona));
         var nuevaCategoria = catalogo.BuscarCategoria(categoria)?.Codigo
             ?? throw new ArgumentException($"La categoría «{categoria}» no existe.", nameof(categoria));
         var nuevaUrgencia = catalogo.BuscarUrgencia(urgencia)

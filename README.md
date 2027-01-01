@@ -30,7 +30,7 @@ The first use case is customer service at a fictional distributor. Another busin
 |---|---|---|
 | Core: validation, states, rules, retries and change history | C# / .NET 10 | ✅ Done |
 | Automated tests | xUnit | ✅ Done |
-| Storage | SQL Server, Entity Framework Core 10 | Planned |
+| Storage, with duplicate and edit-conflict protection | SQL Server, Entity Framework Core 10 | ✅ Done |
 | API | ASP.NET Core | Planned |
 | Local AI model | Ollama | Planned |
 | Intake, notifications and weekly report | n8n | Planned |
@@ -84,27 +84,37 @@ The core depends only on .NET. It does not know about the database, the AI provi
 |---|---|
 | Store first, classify later | An AI failure never loses a request |
 | Rules in C#, not in n8n | They can be tested and versioned |
+| Rows physically ordered by an increasing number, not by a Guid | Avoids fragmentation as the table grows |
 | A local model | No cost, and the data stays on the machine |
 | A single layered API | Simple to deploy, and possible to split later |
 | Growth documented, not built in advance | Each change is made when there is a real need |
 
 ## Run the tests
 
-Requires an SDK that can build .NET 10.
+Requires an SDK that can build .NET 10. The integration tests also need SQL Server.
 
 ```bash
 git clone https://github.com/ingkevinrugel/gestor-solicitudes-ia.git
 cd gestor-solicitudes-ia
-dotnet test
+dotnet test pruebas/GestorSolicitudes.Pruebas               # core, no database
+dotnet test pruebas/GestorSolicitudes.Pruebas.Integracion   # with SQL Server
 ```
 
-They cover validation, state changes, human corrections, retries, cancellation and the use of the core with a second business.
+The integration tests create a temporary database and delete it when they finish. They use `localhost\SQLEXPRESS` unless the `GESTOR_SQL` environment variable contains another connection string.
+
+The tests cover validation, state changes, human corrections, retries, cancellation, a second business, simultaneous duplicates and two people editing the same request.
+
+To create the development database:
+
+```bash
+dotnet ef database update -p src/GestorSolicitudes.Infraestructura -s src/GestorSolicitudes.Infraestructura
+```
 
 ## Repository
 
 | Folder | Contents |
 |---|---|
-| [`src`](src) | The core |
+| [`src`](src) | The core and the data access layer |
 | [`pruebas`](pruebas) | Automated tests |
 | [`datos`](datos) | 30 fictitious requests to measure the AI |
 | [`docs`](docs) | Specification, architecture and classification guide, in Spanish |
